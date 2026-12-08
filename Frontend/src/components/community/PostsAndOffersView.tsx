@@ -24,56 +24,12 @@ export default function PostsAndOffersView() {
 function CommunityHeading() {
   const t = useT();
   return (
-    <header className="community-hero" data-testid="community-hero">
-      <div className="community-hero-copy">
-        <h1>
-          <CommunityIcon name="layers" />
-          {t("community.title")}
-        </h1>
-        <p>{t("community.subtitle")}</p>
-        <div className="community-hero-rule">
-          <span />
-          <CommunityIcon name="calendar" />
-          <span />
-        </div>
-        <div className="community-hero-actions">
-          <a className="community-hero-cta community-hero-cta-posts" href="#community-posts-section">
-            <CommunityIcon name="image" />
-            {t("community.posts.title")}
-            <CommunityIcon name="arrow" />
-          </a>
-          <a className="community-hero-cta community-hero-cta-offers" href="#community-offers-section">
-            <CommunityIcon name="tag" />
-            {t("community.offers.title")}
-            <CommunityIcon name="arrow" />
-          </a>
-        </div>
-      </div>
-
-      <div className="community-hero-visual" aria-hidden="true">
-        <div className="community-hero-percent">
-          <span>%</span>
-        </div>
-        <article className="community-hero-post">
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative hero collage asset */}
-          <img
-            className="community-hero-post-image"
-            src="/hero/hall-ballroom.jpg"
-            alt=""
-          />
-          <div className="community-hero-post-actions">
-            <CommunityIcon name="heart" />
-            <CommunityIcon name="comment" />
-            <CommunityIcon name="share" />
-            <CommunityIcon name="bookmark" />
-          </div>
-        </article>
-        <div className="community-hero-gift">
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative accent */}
-          <img src="/community/hero-flowers.webp" alt="" />
-        </div>
-        <span className="community-hero-silk" />
-      </div>
+    <header className="community-heading" data-testid="community-hero">
+      <h1>
+        <CommunityIcon name="layers" />
+        {t("community.title")}
+      </h1>
+      <p>{t("community.subtitle")}</p>
     </header>
   );
 }
