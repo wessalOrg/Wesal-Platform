@@ -1,9 +1,9 @@
 /** Mirrors HallPhotoUploadValidator. Backend validation remains the security boundary. */
-export const HALL_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const HALL_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const HALL_CREATE_MAX_PHOTOS = 10;
 export const HALL_IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 export type HallImageIssue = { name: string; key: string };
-export type HallImageIssues = { mainPhoto?: HallImageIssue[]; photos?: HallImageIssue[] };
+type HallImageIssues = { mainPhoto?: HallImageIssue[]; photos?: HallImageIssue[] };
 const mimeByExtension: Record<string, string> = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
 };
@@ -20,7 +20,7 @@ export function hallImageMetadataError(file: File): HallImageIssue | null {
   return null;
 }
 
-export function validateHallImage(file: File): Promise<HallImageIssue | null> {
+function validateHallImage(file: File): Promise<HallImageIssue | null> {
   const metadata = hallImageMetadataError(file);
   if (metadata) return Promise.resolve(metadata);
   const previous = inspected.get(file);

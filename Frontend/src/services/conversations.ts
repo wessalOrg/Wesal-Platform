@@ -40,6 +40,34 @@ export type ConversationThread = {
   contextOfferId: string | null;
 };
 
+/** Local request ownership metadata, never serialized into the API payload. */
+export type ConversationContentLink = Readonly<{
+  conversationId: string;
+  providerUserId: string;
+  target: Readonly<{ kind: "post" | "offer"; id: string }>;
+}>;
+export type ConversationContentLinkTracker = (
+  link: ConversationContentLink,
+  request: () => Promise<unknown>,
+) => void;
+type ContentConversationOptions = {
+  providerUserId?: string | null;
+  trackLink?: ConversationContentLinkTracker;
+};
+
+function linkConversationContent(
+  kind: "post" | "offer", id: string, providerUserId: string,
+  conversationId: string, signal: AbortSignal | undefined,
+  trackLink: ConversationContentLinkTracker | undefined,
+) {
+  const link: ConversationContentLink = { conversationId, providerUserId, target: { kind, id } };
+  const request = () => api.post(`/${kind}s/${encodeURIComponent(id)}/conversation`, {}, { timeout: 15000, signal });
+  // UI inquiry callers retain their session lifetime around this request.
+  // Low-level transport callers continue to own the AbortSignal they supply.
+  if (trackLink) trackLink(link, request);
+  else void request().catch(() => undefined);
+}
+
 type ConversationResponse = {
   conversationId?: string;
   ConversationId?: string;
@@ -124,6 +152,7 @@ export async function createHallConversation(hallId: string): Promise<Conversati
  */
 export async function createProfessionalConversation(
   providerUserId: string,
+  signal?: AbortSignal,
 ): Promise<ConversationThread> {
   if (conversationsUseMock()) {
     return {
@@ -142,7 +171,7 @@ export async function createProfessionalConversation(
     const { data } = await api.post<ConversationResponse>(
       `/professionals/${encodeURIComponent(providerUserId)}/conversations`,
       {},
-      { timeout: 15000 },
+      { timeout: 15000, signal },
     );
     const thread = mapResponse(data, "");
     if (!thread.conversationId) {
@@ -241,8 +270,10 @@ export async function contactAdminAccount(): Promise<ConversationThread> {
 /** POST /posts/{postId}/conversation — inquiry tied to a post. */
 export async function startConversationFromPost(
   postId: string,
-  options?: { providerUserId?: string | null },
+  signal?: AbortSignal,
+  options?: ContentConversationOptions,
 ): Promise<ConversationThread> {
+  signal?.throwIfAborted();
   const providerId = options?.providerUserId?.trim() || "";
   if (conversationsUseMock()) {
     return {
@@ -261,10 +292,9 @@ export async function startConversationFromPost(
   // Open the page thread first when we know the publisher. The post-specific
   // endpoint only adds context; it must not block starting the chat.
   if (providerId) {
-    const thread = await createProfessionalConversation(providerId);
-    void api
-      .post(`/posts/${encodeURIComponent(postId)}/conversation`, {}, { timeout: 15000 })
-      .catch(() => undefined);
+    const thread = await createProfessionalConversation(providerId, signal);
+    signal?.throwIfAborted();
+    linkConversationContent("post", postId, providerId, thread.conversationId, signal, options?.trackLink);
     return {
       ...thread,
       contextPostId: thread.contextPostId ?? postId,
@@ -275,7 +305,7 @@ export async function startConversationFromPost(
     const { data } = await api.post<ConversationResponse>(
       `/posts/${encodeURIComponent(postId)}/conversation`,
       {},
-      { timeout: 15000 },
+      { timeout: 15000, signal },
     );
     const thread = mapResponse(data);
     if (!thread.conversationId) {
@@ -292,7 +322,7 @@ export async function startConversationFromPost(
  * Professional ↔ Admin account thread summary (excluded from GET /conversations for non-admins).
  * Returns null when the account has never opened contact-admin-account.
  */
-export async function fetchMyAdminAccountConversation(): Promise<ConversationSummary | null> {
+export async function fetchMyAdminAccountConversation(signal?: AbortSignal): Promise<ConversationSummary | null> {
   if (conversationsUseMock()) {
     return {
       conversationId: "demo-admin-account",
@@ -313,6 +343,7 @@ export async function fetchMyAdminAccountConversation(): Promise<ConversationSum
     const [{ data }, unread] = await Promise.all([
       api.get<ConversationResponse>("/conversations/admin-account", {
         timeout: 8000,
+        signal,
       }),
       fetchAdminAccountUnreadCount().catch(() => 0),
     ]);
@@ -346,8 +377,10 @@ export async function fetchMyAdminAccountConversation(): Promise<ConversationSum
 /** POST /offers/{offerId}/conversation — inquiry tied to an offer. */
 export async function startConversationFromOffer(
   offerId: string,
-  options?: { providerUserId?: string | null },
+  signal?: AbortSignal,
+  options?: ContentConversationOptions,
 ): Promise<ConversationThread> {
+  signal?.throwIfAborted();
   const providerId = options?.providerUserId?.trim() || "";
   if (conversationsUseMock()) {
     return {
@@ -365,10 +398,9 @@ export async function startConversationFromOffer(
 
   // Same strategy as posts: open the page owner thread first.
   if (providerId) {
-    const thread = await createProfessionalConversation(providerId);
-    void api
-      .post(`/offers/${encodeURIComponent(offerId)}/conversation`, {}, { timeout: 15000 })
-      .catch(() => undefined);
+    const thread = await createProfessionalConversation(providerId, signal);
+    signal?.throwIfAborted();
+    linkConversationContent("offer", offerId, providerId, thread.conversationId, signal, options?.trackLink);
     return {
       ...thread,
       contextOfferId: thread.contextOfferId ?? offerId,
@@ -379,7 +411,7 @@ export async function startConversationFromOffer(
     const { data } = await api.post<ConversationResponse>(
       `/offers/${encodeURIComponent(offerId)}/conversation`,
       {},
-      { timeout: 15000 },
+      { timeout: 15000, signal },
     );
     const thread = mapResponse(data);
     if (!thread.conversationId) {
@@ -409,7 +441,10 @@ function readUnreadCountPayload(data: unknown): number {
       ? (data as { unreadCount?: unknown; UnreadCount?: unknown })
       : null;
   const count = root?.unreadCount ?? root?.UnreadCount;
-  return typeof count === "number" ? Math.max(0, count) : 0;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+    throw new ApiError(t("errors.inbox.load"), 502);
+  }
+  return count;
 }
 
 export type ProfessionalConversationPage = {
@@ -449,7 +484,7 @@ export async function fetchProfessionalConversationPage(page = 1, signal?: Abort
 }
 
 /** Compatibility for single-list callers (e.g. locating the separate admin thread). */
-export async function fetchProfessionalConversations(): Promise<ConversationSummary[]> {
+async function fetchProfessionalConversations(): Promise<ConversationSummary[]> {
   return (await fetchProfessionalConversationPage()).items;
 }
 
@@ -457,7 +492,7 @@ export async function fetchProfessionalConversations(): Promise<ConversationSumm
  * Professional ↔ admin account thread (may 404 when not created yet).
  * ConversationResponse is not an inbox DTO — always map via fetchMyAdminAccountConversation.
  */
-export async function fetchAdminAccountConversation(): Promise<ConversationSummary | null> {
+async function fetchAdminAccountConversation(): Promise<ConversationSummary | null> {
   return fetchMyAdminAccountConversation();
 }
 
@@ -483,19 +518,21 @@ export function buildAdminAccountSummary(
   };
 }
 
-export async function fetchProfessionalUnreadCount(): Promise<number> {
+async function fetchProfessionalUnreadCount(signal?: AbortSignal): Promise<number> {
   if (conversationsUseMock()) return mockUnreadConversationCount();
   const { data } = await api.get<unknown>("/professional/conversations/unread-count", {
     timeout: 8000,
+    signal,
   });
   return readUnreadCountPayload(data);
 }
 
-export async function fetchAdminAccountUnreadCount(): Promise<number> {
+async function fetchAdminAccountUnreadCount(signal?: AbortSignal): Promise<number> {
   if (conversationsUseMock()) return 0;
   try {
     const { data } = await api.get<unknown>("/conversations/admin-account/unread-count", {
       timeout: 8000,
+      signal,
     });
     return readUnreadCountPayload(data);
   } catch (err) {
@@ -526,21 +563,22 @@ async function fetchProfessionalInboxMerged(): Promise<ConversationSummary[]> {
   );
 }
 
-export async function fetchInboxConversations(): Promise<ConversationSummary[]> {
+export async function fetchInboxConversations(signal?: AbortSignal): Promise<ConversationSummary[]> {
   if (conversationsUseMock()) return mockFetchInbox();
   if (currentUserIsProfessional()) {
     return fetchProfessionalInboxMerged();
   }
-  const { data } = await api.get<unknown>("/conversations", { timeout: 8000 });
+  const { data } = await api.get<unknown>("/conversations", { timeout: 8000, signal });
   return unwrapConversationList(data)
     .map(mapInboxItem)
     .filter((item): item is ConversationSummary => Boolean(item));
 }
 
-export async function fetchConversationThread(conversationId: string): Promise<MessageThread> {
+export async function fetchConversationThread(conversationId: string, signal?: AbortSignal): Promise<MessageThread> {
   if (conversationsUseMock()) return mockFetchThread(conversationId);
   const { data } = await api.get<unknown>(`/conversations/${conversationId}/messages`, {
     timeout: 8000,
+    signal,
   });
   return mapThreadDto(data, conversationId);
 }
@@ -619,28 +657,30 @@ export async function sendConversationAttachment(
   return { ...mapped, hasAttachment: true };
 }
 
-export type ConversationErrorScope = "start" | "inbox" | "thread" | "send";
+type ConversationErrorScope = "start" | "inbox" | "thread" | "send";
 
-export async function fetchUnreadConversationCount(): Promise<number> {
+/** Existing aggregate contract; do not derive it from a paginated inbox or assume a unit. */
+export async function fetchUnreadConversationCount(signal?: AbortSignal): Promise<number> {
   if (conversationsUseMock()) return mockUnreadConversationCount();
   if (currentUserIsProfessional()) {
     const [professional, admin] = await Promise.all([
-      fetchProfessionalUnreadCount(),
-      fetchAdminAccountUnreadCount().catch(() => 0),
+      fetchProfessionalUnreadCount(signal),
+      fetchAdminAccountUnreadCount(signal),
     ]);
     return professional + admin;
   }
-  const { data } = await api.get<unknown>("/conversations/unread-count", { timeout: 8000 });
+  const { data } = await api.get<unknown>("/conversations/unread-count", { timeout: 8000, signal });
   return readUnreadCountPayload(data);
 }
 
-export async function markConversationAsRead(conversationId: string): Promise<void> {
+export async function markConversationAsRead(conversationId: string, signal?: AbortSignal): Promise<void> {
   if (conversationsUseMock()) {
     await mockMarkConversationAsRead(conversationId);
     return;
   }
   await api.post(`/conversations/${encodeURIComponent(conversationId)}/read`, undefined, {
     timeout: 8000,
+    signal,
   });
 }
 
@@ -661,6 +701,7 @@ export function conversationErrorMessage(
     if (err.status === 401) {
       return t("errors.conversation.unauthorized");
     }
+    if (scope === "start" && !err.status) return fallback;
     if (err.status === 403) {
       // Contact-admin uses the same scope="start" helper; prefer the dedicated copy.
       if (scope === "start" && /coordinator|photographer|administration|admin/i.test(err.message)) {

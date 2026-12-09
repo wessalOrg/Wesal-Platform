@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type MarkPaidErrorKind =
+type MarkPaidErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

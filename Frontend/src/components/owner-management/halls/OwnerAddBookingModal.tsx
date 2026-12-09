@@ -9,6 +9,14 @@ import { formatBookingDateLong, localTodayIso, parseDateIso } from "@/lib/bookin
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { formatAmountMatchingInput, parseDepositAmount } from "@/lib/booking-deposits";
 import { localizeHallName } from "@/lib/localize-hall-display";
+import {
+  buildOwnerBookingTimeOptions,
+  normalizeOwnerBookingTimeValue,
+} from "@/lib/owner-manual-booking-time";
+import {
+  getOwnerManualBookingFieldErrors,
+  isOwnerManualBookingInputInvalid,
+} from "@/lib/owner-manual-booking-validation";
 import { saveExternalBooking } from "@/services/owner-external-bookings";
 import { slotStartsBetween } from "@/lib/hourly-slots";
 import { bookedHourRanges } from "@/lib/owner-bookings-calendar";
@@ -27,26 +35,6 @@ const EVENT_TYPES: OwnerManualEventType[] = [
 
 // Select/date popovers also use body portals; they belong to the same focus scope.
 const BookingDialogContext = createContext<string | null>(null);
-
-function hour12Label(hour24: number, lang: "ar" | "en"): string {
-  const period = hour24 < 12 ? (lang === "ar" ? "ص" : "AM") : lang === "ar" ? "م" : "PM";
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12}:00 ${period}`;
-}
-
-function buildTimeOptions(lang: "ar" | "en") {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const value = `${String(hour).padStart(2, "0")}:00`;
-    return { value, label: hour12Label(hour, lang) };
-  });
-}
-
-function normalizeTimeValue(value: string): string {
-  const match = value.trim().match(/^(\d{1,2}):(\d{2})/);
-  if (!match) return "14:00";
-  const hour = Math.min(23, Math.max(0, Number(match[1])));
-  return `${String(hour).padStart(2, "0")}:00`;
-}
 
 type OwnerAddBookingModalProps = {
   open: boolean;
@@ -89,7 +77,10 @@ export default function OwnerAddBookingModal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const dateLocale = lang === "ar" ? "ar-EG" : "en-GB";
-  const timeOptions = useMemo(() => buildTimeOptions(lang === "ar" ? "ar" : "en"), [lang]);
+  const timeOptions = useMemo(
+    () => buildOwnerBookingTimeOptions(lang === "ar" ? "ar" : "en"),
+    [lang],
+  );
   const [recovery, setRecovery] = useState<Submission | null>(null);
   const inFlight = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -185,13 +176,7 @@ export default function OwnerAddBookingModal({
   }
 
   function validate(): boolean {
-    const next: Partial<Record<keyof FormState, string>> = {};
-    if (!form.hallId.trim()) next.hallId = t("owner.calendar.add.errors.hall");
-    if (!form.customerName.trim()) next.customerName = t("owner.calendar.add.errors.customer");
-    if (!form.phone.trim()) next.phone = t("owner.calendar.add.errors.phone");
-    if (!parseDateIso(form.date)) next.date = t("owner.calendar.add.errors.date");
-    if (!form.timeFrom.trim()) next.timeFrom = t("owner.calendar.add.errors.timeFrom");
-    if (!form.timeTo.trim()) next.timeTo = t("owner.calendar.add.errors.timeTo");
+    const next = getOwnerManualBookingFieldErrors(form, t);
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -213,9 +198,7 @@ export default function OwnerAddBookingModal({
       guests: form.guests.trim() ? Number(form.guests) : null, notes: form.notes.trim(),
       totalAmount: parseDepositAmount(form.totalAmount), amountReceivedExternally: parseDepositAmount(form.depositAmount),
     };
-    if (!recovery && (!input.slotStarts.length || form.ranges?.some(({ start, end }) => end <= start) || (form.totalAmount.trim() && input.totalAmount == null) ||
-        (form.depositAmount.trim() && input.amountReceivedExternally == null) ||
-        (input.guests != null && (!Number.isInteger(input.guests) || input.guests < 1)))) {
+    if (!recovery && isOwnerManualBookingInputInvalid(form)) {
       setSaveError(t("owner.external.invalid")); return;
     }
     const attempt = recovery ?? { key: crypto.randomUUID(), hallId: hall.id, input, draft: form, existing: booking };
@@ -410,7 +393,7 @@ export default function OwnerAddBookingModal({
               error={errors.timeFrom}
             >
               <SiteSelect
-                value={normalizeTimeValue(form.timeFrom)}
+                value={normalizeOwnerBookingTimeValue(form.timeFrom)}
                 icon={<ClockIcon />}
                 testId="owner-add-booking-time-from"
                 options={timeOptions}
@@ -420,7 +403,7 @@ export default function OwnerAddBookingModal({
 
             <Field label={t("owner.calendar.add.timeTo")} required error={errors.timeTo}>
               <SiteSelect
-                value={normalizeTimeValue(form.timeTo)}
+                value={normalizeOwnerBookingTimeValue(form.timeTo)}
                 icon={<ClockIcon />}
                 testId="owner-add-booking-time-to"
                 options={timeOptions}

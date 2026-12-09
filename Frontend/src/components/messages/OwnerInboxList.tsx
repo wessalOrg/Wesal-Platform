@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import MabroukFigure from "@/components/brand/MabroukFigure";
 import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useT } from "@/i18n";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 import {
   conversationAvatarInitials,
   conversationHallLabel,
@@ -36,6 +37,7 @@ export default function OwnerInboxList({
   onRetry,
 }: OwnerInboxListProps) {
   const t = useT();
+  const { count: unreadCount, ready: unreadReady, error: unreadError } = useUnreadCount();
   const lang = useUiLang();
   const [filter, setFilter] = useState<InboxFilter>(focusAdmin ? "admin" : "all");
   const [previousFocusAdmin, setPreviousFocusAdmin] = useState(focusAdmin);
@@ -52,10 +54,6 @@ export default function OwnerInboxList({
   );
   const userRows = rows.filter((item) => !isOwnerAdminConversation(item));
   const adminRows = rows.filter((item) => isOwnerAdminConversation(item));
-  const unreadCount = rows.reduce(
-    (sum, item) => sum + Math.max(item.unreadMessageCount || 0, item.isUnread ? 1 : 0),
-    0,
-  );
   const needle = query.trim().toLowerCase();
   const visible = (filter === "users" ? userRows : filter === "admin" ? adminRows : rows).filter(
     (item) => {
@@ -74,9 +72,12 @@ export default function OwnerInboxList({
     <div className="owner-chat-inbox" data-testid="owner-chat-inbox">
       <div className="owner-chat-inbox-head">
         <h1 className="owner-chat-inbox-title">{t("owner.nav.messages")}</h1>
-        {unreadCount > 0 ? (
-          <span className="owner-chat-unread" data-testid="owner-chat-unread">
-            {unreadCount}
+        {!unreadReady || unreadCount > 0 ? (
+          <span className="owner-chat-unread" data-testid="owner-chat-unread"
+            aria-busy={!unreadReady && !unreadError}
+            aria-label={unreadReady ? t("messages.unreadTotal", { count: unreadCount }) : unreadError ?? t("messages.unreadLoading")}
+            title={unreadError ?? undefined}>
+            {unreadReady ? unreadCount : unreadError ? "—" : "…"}
           </span>
         ) : null}
       </div>
@@ -153,12 +154,10 @@ export default function OwnerInboxList({
             );
             const selected = conversation.conversationId === selectedId;
             const admin = isOwnerAdminConversation(conversation);
-            const unreadCount = selected
-              ? 0
-              : Math.max(
-                  conversation.unreadMessageCount || 0,
-                  conversation.isUnread ? 1 : 0,
-                );
+            const unreadCount = Math.max(
+              conversation.unreadMessageCount || 0,
+              conversation.isUnread ? 1 : 0,
+            );
             const unreadLabel = formatUnreadCount(unreadCount);
             return (
               <li key={conversation.conversationId}>

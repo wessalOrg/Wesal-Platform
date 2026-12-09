@@ -27,7 +27,7 @@ export const UNKNOWN_HALL_ACCESS: HallAccessState = {
   systemLocked: null,
 };
 
-export type HallLockStatus = "locked" | "unlocked" | "unknown";
+type HallLockStatus = "locked" | "unlocked" | "unknown";
 
 export function getHallLockStatus(access: Pick<HallAccessState, "adminLocked" | "systemLocked">): HallLockStatus {
   if (access.adminLocked === true || access.systemLocked === true) return "locked";
@@ -50,7 +50,7 @@ export type ManagementAccessReason =
   | "SYSTEM_LOCKED"
   | "ADMIN_AND_SYSTEM_LOCKED";
 
-export type ManagementAccessResult =
+type ManagementAccessResult =
   | { allowed: true }
   | { allowed: false; reason: ManagementAccessReason };
 
@@ -86,7 +86,7 @@ function toOwnerHallStatus(raw: unknown): HallApprovalStatus | null {
 }
 
 /** Missing or malformed AdminLocked aliases remain unknown. */
-export function readAdminLocked(source: unknown): boolean | null {
+function readAdminLocked(source: unknown): boolean | null {
   const dto = asRecord(source);
   if (!dto) return null;
   return parseBooleanFlag(
@@ -95,7 +95,7 @@ export function readAdminLocked(source: unknown): boolean | null {
 }
 
 /** SystemLocked is never inferred from payment, approval, or subscription dates. */
-export function readSystemLocked(source: unknown): boolean | null {
+function readSystemLocked(source: unknown): boolean | null {
   const dto = asRecord(source);
   if (!dto) return null;
   return parseBooleanFlag(
@@ -103,7 +103,7 @@ export function readSystemLocked(source: unknown): boolean | null {
   );
 }
 
-export function readHallApprovalStatus(source: unknown): HallApprovalStatus | null {
+function readHallApprovalStatus(source: unknown): HallApprovalStatus | null {
   const dto = asRecord(source);
   if (!dto) return null;
   return toOwnerHallStatus(

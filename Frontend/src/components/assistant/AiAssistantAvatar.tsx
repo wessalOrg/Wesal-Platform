@@ -21,6 +21,9 @@ export default function AiAssistantAvatar({
       src={SRC[pose]}
       alt=""
       draggable={false}
+      loading="lazy"
+      fetchPriority="low"
+      decoding="async"
       className={
         className ??
         (isFull ? "h-full w-full object-contain object-bottom" : "h-full w-full object-cover")

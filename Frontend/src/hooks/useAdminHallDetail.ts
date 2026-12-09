@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAdminHallDetail } from "@/services/admin-halls";
 import type { AdminHallDetail, AdminHallStatus } from "@/types/admin-halls";
 
-export type AdminHallDetailLoadStatus = "idle" | "loading" | "ready" | "error";
+type AdminHallDetailLoadStatus = "idle" | "loading" | "ready" | "error";
 
 export function useAdminHallDetail(hallId: string | null) {
   const [status, setStatus] = useState<AdminHallDetailLoadStatus>(
@@ -12,9 +12,12 @@ export function useAdminHallDetail(hallId: string | null) {
   );
   const [hall, setHall] = useState<AdminHallDetail | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
 
   const load = useCallback(async () => {
     const id = hallId?.trim() ?? "";
+    const requestSeq = ++requestSeqRef.current;
+
     if (!id) {
       setStatus("idle");
       setHall(null);
@@ -25,9 +28,11 @@ export function useAdminHallDetail(hallId: string | null) {
     setErrorKey(null);
     try {
       const next = await fetchAdminHallDetail(id);
+      if (requestSeq !== requestSeqRef.current) return;
       setHall(next);
       setStatus("ready");
     } catch {
+      if (requestSeq !== requestSeqRef.current) return;
       setHall(null);
       setErrorKey("admin.halls.detail.errors.loadFailed");
       setStatus("error");
@@ -38,7 +43,11 @@ export function useAdminHallDetail(hallId: string | null) {
     const timer = window.setTimeout(() => {
       void load();
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      // Invalidate in-flight responses for the previous hallId / unmount.
+      requestSeqRef.current += 1;
+      window.clearTimeout(timer);
+    };
   }, [load]);
 
   const applyStatus = useCallback((nextStatus: AdminHallStatus) => {

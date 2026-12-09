@@ -11,7 +11,7 @@ const REJECTION_MESSAGE =
   /(?:للسبب التالي|for the following reason)\s*:\s*["“”]([\s\S]*?)["“”]\s*$/i;
 
 /** The reason text of a hall-rejection message, `""` when none was given, `null` if not one. */
-export function extractHallRejectionReason(content: string | null | undefined): string | null {
+function extractHallRejectionReason(content: string | null | undefined): string | null {
   const match = REJECTION_MESSAGE.exec((content ?? "").trim());
   if (!match) return null;
   return match[1].trim();

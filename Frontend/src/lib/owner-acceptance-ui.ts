@@ -3,13 +3,11 @@ import { canAcceptBookingRequest } from "@/lib/owner-booking-status";
 import type { BookingPeriodType } from "@/types/booking";
 import type { HallBookingNotification } from "@/types/hall-notifications";
 
-export type NotificationListGroup = "pending" | "depositPending" | "handled";
+type NotificationListGroup = "pending" | "depositPending" | "handled";
 
 export type AcceptFeedbackKind = "cancelled" | "conflict" | "generic";
 
-export type ScheduleSlotKind = "available" | "depositPending" | "booked" | "published";
-
-export function notificationListGroup(
+function notificationListGroup(
   item: HallBookingNotification,
 ): NotificationListGroup {
   if (item.status === "AcceptedPendingDeposit") return "depositPending";
@@ -61,21 +59,6 @@ export function depositSlotKeysFromItems(items: HallBookingNotification[]): Set<
     }
   }
   return keys;
-}
-
-export function mergeAcceptedSlotKeys(
-  current: Set<string>,
-  date: string,
-  periods: BookingPeriodType[],
-): Set<string> {
-  const dateIso = parseDateIso(date);
-  if (!dateIso || periods.length === 0) return current;
-  const next = new Set(current);
-  for (const period of periods) {
-    const key = periodSlotKey(dateIso, period);
-    if (key) next.add(key);
-  }
-  return next;
 }
 
 export function cardAcceptanceState(options: {

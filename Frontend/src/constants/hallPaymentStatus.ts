@@ -2,13 +2,7 @@
  * UI payment statuses mirroring the backend HallPaymentStatus enum
  * (Unpaid / ReceiptUploaded / Paid). Server remains the source of truth.
  */
-export const HALL_PAYMENT_STATUSES = [
-  "Unpaid",
-  "ReceiptUploaded",
-  "Paid",
-] as const;
-
-export type HallPaymentStatus = (typeof HALL_PAYMENT_STATUSES)[number];
+export type HallPaymentStatus = "Unpaid" | "ReceiptUploaded" | "Paid";
 
 export function toHallPaymentStatus(value: unknown): HallPaymentStatus | null {
   if (value === 0 || value === "0" || value === "Unpaid") return "Unpaid";
@@ -25,7 +19,7 @@ type HallPaymentStatusPresentation = {
   tone: "wait" | "ok" | "bad" | "unknown";
 };
 
-export const HALL_PAYMENT_STATUS_CONFIG: Record<
+const HALL_PAYMENT_STATUS_CONFIG: Record<
   HallPaymentStatus,
   HallPaymentStatusPresentation
 > = {

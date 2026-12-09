@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import AnchoredPanel from "@/components/ui/AnchoredPanel";
 
-export type CatalogFilterOption = {
+type CatalogFilterOption = {
   value: string;
   label: string;
 };

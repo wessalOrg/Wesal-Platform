@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/i18n";
 import { ADMIN_MABROUK_PATH } from "@/lib/account-profile-path";
+import "./admin-mabrouk.css";
 
 const tabs = [
   { path: ADMIN_MABROUK_PATH, key: "admin.mabrouk.tab.overview" },

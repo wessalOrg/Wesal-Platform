@@ -116,12 +116,6 @@ export type HallSlotPrice = {
   priceLabel?: string | null;
 };
 
-export type BookingSelection = {
-  dateIso: string;
-  dateLabel: string;
-  periods: BookingPeriodType[];
-};
-
 export type HallDetail = {
   id: string;
   name: string;

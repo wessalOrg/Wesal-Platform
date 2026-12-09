@@ -7,7 +7,7 @@ import { resolvePublishingLock } from "@/lib/publishing-lock";
 
 const noRefresh = async () => {};
 
-export type AccountPublishingLock = {
+type AccountPublishingLock = {
   ready: boolean;
   isLocked: boolean;
   lockedUntil: string | null;

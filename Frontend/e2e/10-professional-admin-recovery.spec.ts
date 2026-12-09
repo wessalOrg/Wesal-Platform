@@ -26,7 +26,7 @@ async function mountLegacyInbox(page: Page) {
       import React from'react';import{createRoot}from'react-dom/client';
       import List from'./src/components/messages/ProfessionalInboxList';
       import{mapInboxItemDto}from'./src/lib/conversation-mapper';
-      const rows=[{conversationId:'arabic-admin',hallId:'',otherParticipantId:'platform-user-id',otherParticipantName:'فريق وصال - الإدارة'},
+      const rows=[{conversationId:'arabic-admin',hallId:'',otherParticipantId:'system',otherParticipantName:'فريق وصال - الإدارة'},
         {conversationId:'real-customer',hallId:'',otherParticipantId:'customer-id',otherParticipantName:'Customer',lastMessagePreview:'رسالة تذكر إدارة وصال'}].map(mapInboxItemDto);
       createRoot(document.getElementById('root')).render(<List status='ready' conversations={rows} selectedId={null} onSelect={()=>{}} onRetry={()=>{}}/>);` },
     bundle: true, write: false, platform: "browser", jsx: "automatic", tsconfig: path.resolve("tsconfig.json"),

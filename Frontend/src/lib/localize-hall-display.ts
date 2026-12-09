@@ -214,7 +214,7 @@ export function localizeTag(tag: string, lang: UiLang): string {
   return mapPhrase(tag, lang);
 }
 
-export function localizePeriodLabel(label: string, lang: UiLang): string {
+function localizePeriodLabel(label: string, lang: UiLang): string {
   return mapPhrase(label, lang);
 }
 
@@ -229,7 +229,7 @@ export function localizeBookedSummary(
     .replace(/الفترة الثانية/g, "Second period");
 }
 
-export function localizeDescription(
+function localizeDescription(
   id: string,
   description: string | null | undefined,
   lang: UiLang,
@@ -251,7 +251,7 @@ export function localizeDescription(
   return description;
 }
 
-export function localizeSlotPrices(
+function localizeSlotPrices(
   slots: HallSlotPrice[],
   lang: UiLang,
 ): HallSlotPrice[] {
@@ -266,7 +266,7 @@ export function localizeSlotPrices(
   }));
 }
 
-export function localizeAvailabilityDays(
+function localizeAvailabilityDays(
   days: HallAvailabilityDay[] | undefined,
   lang: UiLang,
 ): HallAvailabilityDay[] | undefined {

@@ -49,6 +49,41 @@ export default function HallIdentityDocumentSection({
     };
   }, [preview]);
 
+  useEffect(() => {
+    if (!viewing) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const url = await fetchIdentityDocumentUrl();
+        if (cancelled) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        if (url) setPreview(url);
+        else {
+          setViewing(false);
+          setPreviewLoading(false);
+          setError("owner.management.identity.errors.loadFailed");
+        }
+      } catch {
+        if (!cancelled) {
+          setPreview(null);
+          setViewing(false);
+          setPreviewLoading(false);
+          setError("owner.management.identity.errors.loadFailed");
+        }
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewing]);
+
   const onPick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     event.target.value = "";
@@ -64,6 +99,7 @@ export default function HallIdentityDocumentSection({
     setError(null);
     setSuccess(false);
     setPreview(null);
+    setPreviewLoading(false);
     setViewing(false);
     try {
       const result = await uploadIdentityDocument(file);
@@ -78,25 +114,16 @@ export default function HallIdentityDocumentSection({
     }
   };
 
-  const onView = async () => {
+  const onView = () => {
     if (viewing) {
       setPreview(null);
+      setPreviewLoading(false);
       setViewing(false);
       return;
     }
+    setError(null);
     setPreviewLoading(true);
     setViewing(true);
-    setError(null);
-    try {
-      const url = await fetchIdentityDocumentUrl();
-      if (url) setPreview(url);
-    } catch {
-      setPreview(null);
-      setViewing(false);
-      setError("owner.management.identity.errors.loadFailed");
-    } finally {
-      setPreviewLoading(false);
-    }
   };
 
   return (
@@ -158,9 +185,7 @@ export default function HallIdentityDocumentSection({
             className="btn-outline min-h-9 w-full justify-center px-2 text-center text-[0.72rem]"
             disabled={busy || previewLoading}
             data-testid="owner-identity-view"
-            onClick={() => {
-              void onView();
-            }}
+            onClick={onView}
           >
             {previewLoading
               ? t("common.loading")

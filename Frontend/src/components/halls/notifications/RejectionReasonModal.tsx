@@ -49,7 +49,7 @@ export default function RejectionReasonModal({
 
     lockBodyScroll();
     const node = textareaRef.current;
-    window.setTimeout(() => node?.focus(), 40);
+    const focusTimer = window.setTimeout(() => node?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -59,6 +59,7 @@ export default function RejectionReasonModal({
     };
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
     };

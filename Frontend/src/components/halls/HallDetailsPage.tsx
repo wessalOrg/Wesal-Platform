@@ -179,7 +179,7 @@ export default function HallDetailsPage({ hallId }: HallDetailsPageProps) {
   if (state.phase === "fatal") {
     return (
       <div className="space-y-4">
-        <HallDetailsError message={state.message} onRetry={retry} />
+        <HallDetailsError message={t("halls.details.notFound")} onRetry={retry} />
         <Link
           href="/"
           className="inline-flex text-sm font-semibold text-[var(--wesal-maroon)] hover:underline"
@@ -448,13 +448,29 @@ function HallInquiryActions({
   const whatsappHref = ownerPhone ? ownerWhatsAppHref(ownerPhone, message) : null;
   const phone = ownerPhone?.trim() ?? "";
   const [phoneCopied, setPhoneCopied] = useState(false);
+  const phoneCopiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (phoneCopiedTimerRef.current != null) {
+        window.clearTimeout(phoneCopiedTimerRef.current);
+        phoneCopiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const copyPhone = async () => {
     if (!phone) return;
     try {
       await navigator.clipboard.writeText(phone);
       setPhoneCopied(true);
-      window.setTimeout(() => setPhoneCopied(false), 2000);
+      if (phoneCopiedTimerRef.current != null) {
+        window.clearTimeout(phoneCopiedTimerRef.current);
+      }
+      phoneCopiedTimerRef.current = window.setTimeout(() => {
+        setPhoneCopied(false);
+        phoneCopiedTimerRef.current = null;
+      }, 2000);
     } catch {
       setPhoneCopied(false);
     }

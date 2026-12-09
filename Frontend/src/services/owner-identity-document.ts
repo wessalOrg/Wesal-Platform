@@ -3,9 +3,9 @@ import { ApiError } from "@/lib/api-error";
 import { getAccessToken } from "@/lib/auth-token";
 import { isDemoModeEnabled } from "@/lib/demo-mode";
 
-export const IDENTITY_DOCUMENT_PATH = "/owner/profile/identity-document";
+const IDENTITY_DOCUMENT_PATH = "/owner/profile/identity-document";
 
-export type IdentityDocumentUploadResult = {
+type IdentityDocumentUploadResult = {
   uploadedAt: string | null;
   hasDocument: boolean;
 };

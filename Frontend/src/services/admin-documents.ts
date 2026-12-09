@@ -61,7 +61,7 @@ function demoCoordinatorIdentity(): AdminSecureDocument {
   return { url: URL.createObjectURL(blob), mimeType: "image/svg+xml" };
 }
 
-export const ADMIN_OWNER_IDENTITY_PATH = (ownerId: string) =>
+const ADMIN_OWNER_IDENTITY_PATH = (ownerId: string) =>
   `/admin/halls/owners/${encodeURIComponent(ownerId)}/identity-document`;
 
 function headerContentType(headers: unknown): string {

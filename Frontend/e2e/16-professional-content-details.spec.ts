@@ -170,10 +170,12 @@ test("offer loading, not found, retry and failed images have usable states", asy
 test("Discover reuses offer details while preserving profile navigation", async ({ page }) => {
   await setup(page, "en");
   await page.goto("/discover?filter=Offers");
-  await page.getByTestId(`professional-offer-open-${offerId}`).click();
+  await expect(page).toHaveURL(/\/posts-and-offers$/);
+  const card = page.getByTestId(`community-offer-${offerId}`);
+  await card.getByRole("button", { name: en["offers.card.viewDetails"], exact: true }).click();
   await expect(page.getByTestId("professional-offer-full-text")).toHaveText(fullOffer);
   await checkGallery(page, en);
   await page.keyboard.press("Escape");
-  await page.getByTestId(`discover-offer-open-${offerId}`).click();
+  await card.getByRole("link", { name: en["offers.card.viewProfile"], exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/professionals/${owner}$`));
 });

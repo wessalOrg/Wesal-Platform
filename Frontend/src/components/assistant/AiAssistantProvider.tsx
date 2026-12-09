@@ -38,7 +38,7 @@ import {
 import type { AiPinnedHall } from "@/types/ai-assistant";
 import type { AiNavigateAction } from "@/types/ai-chat";
 import { OPEN_ASSISTANT_EVENT } from "@/lib/assistant-events";
-import "@/components/assistant/ai-assistant.css";
+import "@/components/assistant/ai-assistant-fab.css";
 
 const AiAssistantPanel = dynamic(() => import("@/components/assistant/AiAssistantPanel"), {
   ssr: false,

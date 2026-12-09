@@ -8,7 +8,7 @@ export type BookingRequestInput = {
   periods: BookingPeriodType[];
 };
 
-export type CreatedBooking = {
+type CreatedBooking = {
   bookingId: string;
   period: BookingPeriodType;
   status: string;

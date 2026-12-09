@@ -20,7 +20,7 @@ import type { HallRegistrationFormValues } from "@/types/hall-registration";
  */
 export const CREATE_HALL_PATH = "/owner/halls";
 
-export type MapHallFormOptions = {
+type MapHallFormOptions = {
   initiationId?: string | null;
 };
 

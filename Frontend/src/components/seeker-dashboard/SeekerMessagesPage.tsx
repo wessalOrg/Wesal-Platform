@@ -25,8 +25,9 @@ import {
 } from "@/services/conversations";
 import { useT } from "@/i18n";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
+import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
-import { findThreadContextCard } from "@/lib/conversation-mapper";
+import { useConversationContext } from "@/hooks/useConversationContext";
 import {
   conversationHallLabel,
   conversationPeerRoleLabel,
@@ -126,17 +127,15 @@ export default function SeekerMessagesPage() {
   }, [focusConversationId, ownerContactAdmin, selectedId, selectConversation]);
 
   const selected = conversations.find((item) => item.conversationId === selectedId) ?? null;
+  const peerRole = useConversationPeerRole(selected);
   const showThread = Boolean(selectedId);
   const adminAccountThread = selected
     ? isAdminAccountConversation(selected)
     : professionalContactAdmin;
-  const inquiryContext = findThreadContextCard(thread?.messages);
-  const threadHasNoHall = Boolean(thread && !(thread.hallId ?? "").trim());
+  const inquiryContext = useConversationContext(selectedId, thread?.messages);
   const peerIsAdmin = selected
     ? isOwnerAdminConversation(selected) || isAdminAccountConversation(selected)
-    : ownerContactAdmin ||
-      professionalContactAdmin ||
-      (isProfessional && Boolean(focusConversationId || selectedId) && threadHasNoHall);
+    : ownerContactAdmin || professionalContactAdmin;
   const threadTitle = selected
     ? isHallOwner
       ? ownerConversationTitle(selected, lang)
@@ -154,7 +153,8 @@ export default function SeekerMessagesPage() {
         : thread && conversationHallLabel(thread, lang) !== threadTitle
           ? conversationHallLabel(thread, lang)
           : null;
-  const threadBadge = isHallOwner
+  const peerIsProvider = !isProfessional && selected?.kind === "CustomerProvider";
+  const threadBadge = !selected && !peerIsAdmin ? t("common.user") : isHallOwner && !peerIsProvider
     ? peerIsAdmin
       ? t("owner.messages.admin")
       : t("owner.messages.seekerRole")
@@ -163,6 +163,8 @@ export default function SeekerMessagesPage() {
         viewerIsAdmin: isAdmin,
         peerIsAdmin,
         peerIsCustomer: isProfessional && selected?.kind === "CustomerProvider",
+        peerIsProvider,
+        peerRole,
       });
   const hallName =
     peerIsAdmin || adminAccountThread
@@ -324,30 +326,13 @@ export default function SeekerMessagesPage() {
                 thread={thread}
                 error={threadError}
                 title={threadTitle}
-                subtitle={
-                  inquiryContext?.contextPostId
-                    ? t("messages.linkedPost.subtitle")
-                    : threadSubtitle
-                }
+                subtitle={threadSubtitle}
                 badge={showThread ? threadBadge : null}
                 appearance={isHallOwner ? "owner" : "default"}
                 context={
                   <>
                     {inquiryContext ? (
-                      <div className="space-y-2">
-                        {inquiryContext.contextPostId ? (
-                          <Link
-                            href={`/posts/${encodeURIComponent(inquiryContext.contextPostId)}`}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--wesal-maroon)]"
-                          >
-                            ← {t("messages.linkedPost.back")}
-                          </Link>
-                        ) : null}
-                        <ProductInquiryCard
-                          context={inquiryContext}
-                          variant={inquiryContext.contextPostId ? "panel" : "inline"}
-                        />
-                      </div>
+                      <ProductInquiryCard context={inquiryContext} variant="compact" />
                     ) : null}
                     {isHallOwner && hallName ? (
                       <OwnerChatHallCard hallId={hallId} hallName={hallName} />

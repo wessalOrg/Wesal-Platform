@@ -144,7 +144,7 @@ export function mapAccountLockStatus(raw: unknown): AccountLockStatus {
   };
 }
 
-export function mapAdminLockedAccount(raw: unknown): AdminLockedAccount | null {
+function mapAdminLockedAccount(raw: unknown): AdminLockedAccount | null {
   const dto = asRecord(raw);
   if (!dto) return null;
   const userId = asText(dto.userId ?? dto.UserId);

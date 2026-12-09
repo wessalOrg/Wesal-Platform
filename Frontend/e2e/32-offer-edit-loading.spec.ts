@@ -144,23 +144,30 @@ for (const transition of ["offerTest.login('user-b')", "offerTest.logout()", "of
   test(`pending dashboard preview is discarded after ${transition}`, async ({ page }) => {
     const { catalog, details } = await mount(page, { hold: true });
     await page.getByTestId("pro-offer-row-offer-a").getByRole("button", { name: catalog["offers.card.viewDetails"], exact: true }).click();
-    // The harness intentionally uses StrictMode, which replays the dialog's effect.
-    await expect.poll(() => details.length).toBe(2);
+    // Wait for the actual offer request, not the number of StrictMode effect executions.
+    await expect.poll(() => details.some(call => call.id === "offer-a")).toBe(true);
+    const obsolete = details.filter(call => call.id === "offer-a");
+    await expect(page.getByTestId("professional-offer-details")).toBeVisible();
     await page.evaluate(transition);
     await expect(page.getByTestId("professional-offer-details")).toHaveCount(0);
-    await Promise.all(details.map(call => call.reply()));
+    await Promise.all(obsolete.map(call => call.reply()));
+    await expect(page.getByTestId("professional-offers-form-page")).toHaveCount(0);
     await expect(page.getByTestId("professional-offer-details")).toHaveCount(0);
   });
 }
 
-test("opening the dashboard preview invalidates an older edit-detail request", async ({ page }) => {
+for (const response of ["valid", "500"] as const) test(`opening the dashboard preview invalidates an older edit-detail request: ${response}`, async ({ page }) => {
   const { edit, details, catalog } = await mount(page, { hold: true });
-  await edit().click(); await expect.poll(() => details.length).toBe(1);
+  await edit().click();
+  await expect.poll(() => details.some(call => call.id === "offer-a")).toBe(true);
+  const obsolete = details.find(call => call.id === "offer-a")!;
   await page.getByTestId("pro-offer-row-offer-b").getByRole("button", { name: catalog["offers.card.viewDetails"], exact: true }).click();
-  await expect.poll(() => details.length).toBe(3);
-  expect(details.map(call => call.id)).toEqual(["offer-a", "offer-b", "offer-b"]);
-  await Promise.all(details.slice(1).map(call => call.reply())); await details[0].reply();
+  await expect.poll(() => details.some(call => call.id === "offer-b")).toBe(true);
+  await Promise.all(details.filter(call => call.id === "offer-b").map(call => call.reply()));
   await expect(page.getByTestId("professional-offer-full-text")).toHaveText(offer("offer-b", true).content);
+  await obsolete.reply(response);
+  await expect(page.getByTestId("professional-offer-full-text")).toHaveText(offer("offer-b", true).content);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByTestId("professional-offers-form-page")).toHaveCount(0);
 });
 

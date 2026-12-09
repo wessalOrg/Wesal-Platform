@@ -1,11 +1,10 @@
-import { HALL_OWNER_MESSAGES_PATH, REGULAR_PROFILE_PATH } from "@/lib/account-profile-path";
-import { isHallOwnerRole } from "@/lib/account-role";
+import { getAccountMessagesPath, REGULAR_PROFILE_PATH } from "@/lib/account-profile-path";
 import type { WesalRole } from "@/types/session";
 
-export const SEEKER_DASHBOARD_PATH = REGULAR_PROFILE_PATH;
+const SEEKER_DASHBOARD_PATH = REGULAR_PROFILE_PATH;
 export const SEEKER_ACCOUNT_PATH = `${REGULAR_PROFILE_PATH}/account`;
 export const SEEKER_BOOKINGS_PATH = `${REGULAR_PROFILE_PATH}/bookings`;
-export const SEEKER_FAVORITES_PATH = `${REGULAR_PROFILE_PATH}/favorites`;
+const SEEKER_FAVORITES_PATH = `${REGULAR_PROFILE_PATH}/favorites`;
 
 export function seekerBookingContactPath(bookingId: string): string {
   const id = bookingId.trim();
@@ -39,10 +38,10 @@ export const SEEKER_NOTIFICATIONS_PATH = `${REGULAR_PROFILE_PATH}/notifications`
 export const SEEKER_MESSAGES_PATH = `${REGULAR_PROFILE_PATH}/messages`;
 export const SEEKER_OFFERS_PATH = `${REGULAR_PROFILE_PATH}/offers`;
 export const PROFESSIONAL_POSTS_PATH = `${REGULAR_PROFILE_PATH}/posts`;
-export const PROFESSIONAL_PORTFOLIO_PATH = `${REGULAR_PROFILE_PATH}/professional-profile`;
-export const SEEKER_STATISTICS_PATH = `${REGULAR_PROFILE_PATH}/statistics`;
+const PROFESSIONAL_PORTFOLIO_PATH = `${REGULAR_PROFILE_PATH}/professional-profile`;
+const SEEKER_STATISTICS_PATH = `${REGULAR_PROFILE_PATH}/statistics`;
 
-/** Messages page URL for a hall thread (seeker or owner-as-booker). */
+/** Existing dashboard destination for the authenticated role, with a specific thread. */
 export function conversationMessagesPath(
   role: WesalRole | null | undefined,
   options: {
@@ -57,7 +56,7 @@ export function conversationMessagesPath(
     params.set("conversation_id", options.conversationId.trim());
   }
   if (options.attach) params.set("attach", "1");
-  const base = isHallOwnerRole(role) ? HALL_OWNER_MESSAGES_PATH : SEEKER_MESSAGES_PATH;
+  const base = getAccountMessagesPath(role);
   const query = params.toString();
   return query ? `${base}?${query}` : base;
 }

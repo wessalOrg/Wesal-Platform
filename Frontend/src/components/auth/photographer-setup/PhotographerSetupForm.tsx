@@ -22,7 +22,7 @@ import {
   type PhotographerSetupValues,
 } from "@/types/photographer-setup";
 
-export type PhotographerSetupFormMode = "create" | "resubmit";
+type PhotographerSetupFormMode = "create" | "resubmit";
 
 type PhotographerSetupFormProps = {
   mode?: PhotographerSetupFormMode;

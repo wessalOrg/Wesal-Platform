@@ -52,16 +52,6 @@ function fromOffer(offer: HallOffer): HallOfferFormValues {
   };
 }
 
-export function validateHallOfferForm(
-  values: HallOfferFormValues,
-  t: (key: string, vars?: Record<string, string | number>) => string,
-): string | null {
-  const errors = getOfferFieldErrors({ ...values, oldPrice: values.oldBookingPrice });
-  const first = Object.values(errors)[0];
-  if (first) return t(first);
-  return null;
-}
-
 export default function HallOfferFormModal({
   open,
   mode,

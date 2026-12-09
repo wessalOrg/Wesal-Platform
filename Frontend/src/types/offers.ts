@@ -5,7 +5,7 @@ export type OfferLifecycleStatus =
   | "expired"
   | "stopped";
 
-export type OfferImage = {
+type OfferImage = {
   id: string;
   url: string;
   order: number;
@@ -63,7 +63,7 @@ export type CreateHallOfferInput = {
 
 export type UpdateHallOfferInput = CreateHallOfferInput;
 
-export type DiscoverContentType =
+type DiscoverContentType =
   | "Hall"
   | "Post"
   | "EventCoordinator"

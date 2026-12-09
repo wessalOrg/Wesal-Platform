@@ -28,6 +28,11 @@ function isImageMime(mimeType: string): boolean {
   return mimeType.startsWith("image/");
 }
 
+function initialPhase(available: boolean, sourceKey: string | null): LoadPhase {
+  if (!available) return "idle";
+  return sourceKey ? "loading" : "error";
+}
+
 /**
  * Secure preview of the Hall Owner identity document during Admin review.
  * One authenticated blob is loaded for the thumbnail and the full-size viewer.
@@ -48,12 +53,20 @@ export default function AdminSecureDocumentViewer({
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [phase, setPhase] = useState<LoadPhase>(() => {
-    if (!available) return "idle";
-    return sourceKey ? "loading" : "error";
-  });
+  const scopeToken = `${available ? "1" : "0"}:${sourceKey ?? ""}`;
+  const [scopedToken, setScopedToken] = useState(scopeToken);
+  const [phase, setPhase] = useState<LoadPhase>(() => initialPhase(available, sourceKey));
   const [preview, setPreview] = useState<AdminSecureDocument | null>(null);
   const [open, setOpen] = useState(false);
+
+  // Reset UI synchronously when the document identity changes (avoid setState-in-effect).
+  if (scopedToken !== scopeToken) {
+    setScopedToken(scopeToken);
+    setOpen(false);
+    if (preview?.url) URL.revokeObjectURL(preview.url);
+    setPreview(null);
+    setPhase(initialPhase(available, sourceKey));
+  }
 
   useEffect(() => {
     if (!available || !sourceKey) return;

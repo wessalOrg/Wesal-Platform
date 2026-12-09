@@ -1,7 +1,7 @@
 /** Visual tone of an assistant bubble — help/fallback stay distinct from a normal reply. */
 export type AiChatVariant = "default" | "help" | "fallback" | "error";
 
-export type AiChatRole = "user" | "assistant";
+type AiChatRole = "user" | "assistant";
 
 /** Per-bubble language from the API, or null when the UI should infer from text. */
 export type AiChatTextLang = "ar" | "en";
@@ -33,14 +33,6 @@ export type AiExtractedCriteria = {
  * per-period Availability, a Clarification question, an Unsupported action, or
  * a service-level Error.
  */
-export type AiAssistantResponseKind =
-  | "Answer"
-  | "Halls"
-  | "HallDetails"
-  | "Availability"
-  | "Clarification"
-  | "Unsupported"
-  | "Error";
 
 /** One booking period row inside an `/assistant` availability payload. */
 export type AiAvailabilityPeriod = {

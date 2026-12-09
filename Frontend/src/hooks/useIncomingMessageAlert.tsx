@@ -1,70 +1,47 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import MessageNotificationBanner, {
   type MessageNotificationPayload,
 } from "@/components/messages/MessageNotificationBanner";
 import { useMessagesInbox } from "@/components/messages/MessagesInboxProvider";
 import { conversationListPreview } from "@/lib/conversation-display";
 import { isSameUserId } from "@/lib/current-user";
-import { refreshUnreadCount } from "@/hooks/useUnreadCount";
+import { createMessageDeliveryLedger } from "@/lib/message-delivery-ledger";
+import { isAdminRole, isHallOwnerRole, isProfessionalRole } from "@/lib/account-role";
+import { isAdministrationConversation } from "@/lib/conversation-classification";
+import { professionalAdminMessagesPath } from "@/lib/account-profile-path";
+import { ownerAdminMessagesPath } from "@/lib/hall-owner-query-keys";
 import { conversationMessagesPath } from "@/constants/seekerDashboardNav";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { subscribeIncomingMessages } from "@/services/conversation-realtime";
 import { useAuthenticatedRequestScope } from "@/hooks/useAuthenticatedRequestScope";
 import type { AuthenticatedAccount } from "@/lib/authenticated-account";
+import { isConversationActivelyViewed, readConversationViewing, serverConversationViewing, subscribeConversationViewing } from "@/lib/conversation-viewing";
 
 const GROUP_WINDOW_MS = 4500;
-
-function conversationIdFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/messages\/([^/?#]+)/);
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
-}
-
-function onMessagesSurface(pathname: string): boolean {
-  return (
-    pathname === "/profile/messages" ||
-    pathname.startsWith("/profile/messages/") ||
-    pathname === "/owner/messages" ||
-    pathname.startsWith("/owner/messages/") ||
-    pathname === "/messages" ||
-    pathname.startsWith("/messages/") ||
-    pathname === "/admin/messages" ||
-    pathname.startsWith("/admin/messages/")
-  );
-}
 
 /** Opens the floating inbox / rich toast on a new message (self + active-view suppressed). */
 export default function IncomingMessageAlert() {
   const inbox = useMessagesInbox();
-  const pathname = usePathname();
   const router = useRouter();
   const { role } = useAccountAccess();
   const { account, scope, isCurrent } = useAuthenticatedRequestScope(inbox.canUseMessaging, inbox.currentUserId ?? "");
   const [notification, setNotification] = useState<{
     account: AuthenticatedAccount; item: MessageNotificationPayload;
   } | null>(null);
-  const banner = notification?.account === account && inbox.canUseMessaging ? notification?.item ?? null : null;
-  const surfaceRef = useRef({
-    isOpen: inbox.isOpen,
-    selectedId: inbox.selectedId,
-    pathConversationId: conversationIdFromPath(pathname),
-    onMessagesPage: onMessagesSurface(pathname),
-  });
+  const viewing = useSyncExternalStore(subscribeConversationViewing, readConversationViewing, serverConversationViewing);
+  const banner = notification?.account === account && inbox.canUseMessaging &&
+    !(viewing.account === account && viewing.conversationId === notification.item.conversationId)
+    ? notification.item : null;
   const groupRef = useRef<{ conversationId: string; at: number } | null>(null);
+  const openedBanner = useRef<MessageNotificationPayload | null>(null);
+  const { deliveries } = useMemo(() => ({ scope, deliveries: createMessageDeliveryLedger() }), [scope]);
+  useLayoutEffect(() => () => deliveries.clear(), [deliveries]);
   useLayoutEffect(() => { groupRef.current = null; }, [scope]);
 
-  useLayoutEffect(() => {
-    surfaceRef.current = {
-      isOpen: inbox.isOpen,
-      selectedId: inbox.selectedId,
-      pathConversationId: conversationIdFromPath(pathname),
-      onMessagesPage: onMessagesSurface(pathname),
-    };
-  }, [inbox.isOpen, inbox.selectedId, pathname]);
-
-  const { canUseMessaging, currentUserId, openInbox, selectConversation, conversations } =
+  const { canUseMessaging, currentUserId, openInbox, closeInbox, selectConversation, conversations } =
     inbox;
   const conversationsRef = useRef(conversations);
   useLayoutEffect(() => {
@@ -81,15 +58,13 @@ export default function IncomingMessageAlert() {
       if (!message || !conversationId) return;
       // 13.5 — never alert the sender about their own outgoing message.
       if (isSameUserId(message.senderUserId, currentUserId)) return;
+      // Remember actively viewed deliveries too: closing the panel must not alert a replay.
+      // Legacy consumers can supply an unidentified alert. Keep it independent;
+      // only a reliable ID proves duplication. The hub reconciles malformed raw events.
+      if (deliveries.accept(conversationId, message.id) === "duplicate") return;
 
-      void refreshUnreadCount();
-
-      const current = surfaceRef.current;
       // 13.5 — suppress popup only while actively reading this conversation.
-      const viewingThis =
-        current.selectedId === conversationId &&
-        (current.isOpen || current.onMessagesPage || current.pathConversationId === conversationId);
-      if (viewingThis) return;
+      if (isConversationActivelyViewed(conversationId, account)) return;
 
       const preview = conversationListPreview(
         message.content,
@@ -108,10 +83,11 @@ export default function IncomingMessageAlert() {
       setNotification((previousNotification) => {
         const previous = previousNotification?.account === account ? previousNotification.item : null;
         if (grouping && previous?.conversationId === conversationId) {
+          const newer = Date.parse(message.sentAt) >= Date.parse(previous.sentAt);
           return { account, item: {
             ...previous,
-            preview: preview || previous.preview,
-            sentAt: message.sentAt,
+            preview: newer ? preview || previous.preview : previous.preview,
+            sentAt: newer ? message.sentAt : previous.sentAt,
             messageCount: previous.messageCount + 1,
             senderName: message.senderName || previous.senderName,
             senderAvatarUrl: peerAvatar || previous.senderAvatarUrl,
@@ -128,7 +104,7 @@ export default function IncomingMessageAlert() {
       });
       groupRef.current = { conversationId, at: now };
     });
-  }, [canUseMessaging, currentUserId, account, scope, isCurrent]);
+  }, [canUseMessaging, currentUserId, account, scope, isCurrent, deliveries]);
 
   const closeBanner = useCallback(() => {
     if (isCurrent()) setNotification(null);
@@ -137,14 +113,27 @@ export default function IncomingMessageAlert() {
   const openBanner = useCallback(
     (item: MessageNotificationPayload) => {
       if (!isCurrent() || notification?.account !== account || notification.item !== item) return;
-      selectConversation(item.conversationId);
-      openInbox(item.conversationId);
+      if (openedBanner.current === item || !item.conversationId.trim() || /[\u0000-\u001f\u007f]/.test(item.conversationId)) return;
+      openedBanner.current = item;
+      if (isAdminRole(role)) {
+        // The admin page owns this thread; don't load a competing floating thread.
+        closeInbox();
+      } else {
+        selectConversation(item.conversationId);
+        if (!isCurrent()) return;
+        openInbox(item.conversationId);
+      }
+      if (!isCurrent()) return;
+      const row = conversationsRef.current.find(row => row.conversationId === item.conversationId);
+      const administration = isAdministrationConversation(row);
       router.push(
-        conversationMessagesPath(role, { conversationId: item.conversationId }),
+        administration && isProfessionalRole(role) ? professionalAdminMessagesPath(item.conversationId)
+          : administration && isHallOwnerRole(role) ? ownerAdminMessagesPath(row?.hallId, item.conversationId)
+          : conversationMessagesPath(role, { conversationId: item.conversationId }),
       );
       setNotification(null);
     },
-    [openInbox, role, router, selectConversation, isCurrent, account, notification],
+    [openInbox, closeInbox, role, router, selectConversation, isCurrent, account, notification],
   );
 
   return (

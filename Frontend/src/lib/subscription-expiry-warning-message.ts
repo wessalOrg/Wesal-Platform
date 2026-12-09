@@ -1,6 +1,6 @@
 import { parseDateIso, utcDaysRemaining, utcTodayIso } from "@/lib/booking-date";
 
-export const SUBSCRIPTION_EXPIRY_WARNING_TYPE = "SUBSCRIPTION_EXPIRY_WARNING";
+const SUBSCRIPTION_EXPIRY_WARNING_TYPE = "SUBSCRIPTION_EXPIRY_WARNING";
 
 export type SubscriptionExpiryWarningDetails = {
   hallId: string;

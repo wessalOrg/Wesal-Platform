@@ -3,7 +3,6 @@
  * PhotographerSetupRequest / PhotographerSetupSubmission multipart contract.
  */
 
-export const PHOTOGRAPHER_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const PHOTOGRAPHER_IDENTITY_ACCEPT =
   "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -15,19 +14,19 @@ export const PHOTOGRAPHER_LIMITS = {
   maxPhoneNumberLength: 30,
 } as const;
 
-export type PhotographerSetupSharedValues = {
+type PhotographerSetupSharedValues = {
   phoneNumber: string;
   identityDocument: File | null;
 };
 
-export type PhotographerStudioValues = PhotographerSetupSharedValues & {
+type PhotographerStudioValues = PhotographerSetupSharedValues & {
   hasStudio: true;
   studioName: string;
   studioLocation: string;
   detailedStudioLocation: string;
 };
 
-export type PhotographerIndependentValues = PhotographerSetupSharedValues & {
+type PhotographerIndependentValues = PhotographerSetupSharedValues & {
   hasStudio: false;
   fullName: string;
 };
@@ -36,7 +35,7 @@ export type PhotographerSetupValues =
   | PhotographerStudioValues
   | PhotographerIndependentValues;
 
-export type PhotographerSetupFieldKey =
+type PhotographerSetupFieldKey =
   | "hasStudio"
   | "studioName"
   | "studioLocation"

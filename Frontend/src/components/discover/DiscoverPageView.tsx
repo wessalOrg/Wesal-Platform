@@ -9,6 +9,7 @@ import DiscoverSearchBox from "@/components/discover/DiscoverSearchBox";
 import { useRequestScope } from "@/hooks/useRequestScope";
 import { useT } from "@/i18n";
 import { ApiError } from "@/lib/api-error";
+import { professionalOfferPath } from "@/lib/offer-links";
 import { readAuthenticatedAccount, serverAuthenticatedAccount, subscribeAuthenticatedAccount } from "@/lib/authenticated-account";
 import { createDirectoryLoader, directoryFilter, directoryItems } from "@/services/discover-directory";
 import type { DiscoverFilter, DiscoverItem } from "@/types/offers";
@@ -32,6 +33,7 @@ export default function DiscoverPageView() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(() => Boolean(searchParams.get("q")?.trim()));
   const legacyOffers = searchParams.get("filter") === "Offers" || Boolean(searchParams.get("offer")?.trim());
+  const legacyOfferId = searchParams.get("offer")?.trim();
   const criteria = useMemo(() => ({ account, filter, page, appliedQuery, hasSearched }), [account, filter, page, appliedQuery, hasSearched]);
   const [resultCriteria, setResultCriteria] = useState<typeof criteria | null>(null);
   const directory = useMemo(() => ({ account, filter, read: createDirectoryLoader(appliedQuery) }), [account, filter, appliedQuery]);
@@ -83,8 +85,8 @@ export default function DiscoverPageView() {
     setAppliedQuery(urlQuery); setHasSearched(Boolean(urlQuery)); setPage(1);
   }
   useEffect(() => {
-    if (legacyOffers) router.replace("/posts-and-offers");
-  }, [legacyOffers, router]);
+    if (legacyOffers) router.replace(legacyOfferId ? professionalOfferPath(legacyOfferId) : "/posts-and-offers");
+  }, [legacyOffers, legacyOfferId, router]);
 
   function changeFilter(next: DiscoverFilter) {
     setFilter(next);

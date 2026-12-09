@@ -124,7 +124,7 @@ type FeaturedResponse =
   | { data?: ApiFeaturedHall[] }
   | PagedHallResponse;
 
-export type FeaturedHallsLoadResult = {
+type FeaturedHallsLoadResult = {
   halls: FeaturedHall[];
   source: "api" | "fallback";
   error?: string;
@@ -273,15 +273,6 @@ function mapApiHall(hall: ApiFeaturedHall, index: number): FeaturedHall {
     availabilityDays,
     isAvailable: isHallActive(hall) && !isHallPubliclyUnavailable(hallAccessFromUnknown(hall)),
   };
-}
-
-/** Local-only filter used when API is unavailable (fallback mode). */
-export function filterFeaturedByRegion(
-  halls: FeaturedHall[],
-  region: HallRegion,
-): FeaturedHall[] {
-  if (region === "all") return halls.slice(0, 6);
-  return halls.filter((hall) => hall.region === region).slice(0, 6);
 }
 
 /**
@@ -532,7 +523,7 @@ export async function fetchHallDetails(id: string): Promise<HallDetailsLoadResul
 }
 
 /** Pagination fields returned by the public hall endpoints (PagedResult<HallListItemDto>). */
-export type HallCatalogPagination = {
+type HallCatalogPagination = {
   pageNumber: number;
   pageSize: number;
   totalCount: number;
@@ -541,7 +532,7 @@ export type HallCatalogPagination = {
   hasNextPage: boolean;
 };
 export type HallCatalogLoadResult = FeaturedHallsLoadResult & { pagination: HallCatalogPagination | null };
-export type HallPageRequest = { pageNumber?: number; pageSize?: number; signal?: AbortSignal };
+type HallPageRequest = { pageNumber?: number; pageSize?: number; signal?: AbortSignal };
 
 function hallPageParameters({ pageNumber = 1, pageSize = 12 }: HallPageRequest) {
   return {
@@ -597,7 +588,7 @@ export async function fetchCatalogHalls(request: HallPageRequest = {}): Promise<
   }
 }
 
-export type HallSearchFilters = {
+type HallSearchFilters = {
   name?: string;
   area?: string;
   address?: string;
@@ -609,7 +600,7 @@ export type HallSearchFilters = {
   pageSize?: number;
 };
 
-export function filterCatalogHalls(
+function filterCatalogHalls(
   halls: FeaturedHall[],
   filters: HallSearchFilters,
 ): FeaturedHall[] {
@@ -682,7 +673,7 @@ function parseTypedDateToIso(value: string): string | null {
   return null;
 }
 
-export function getPastSearchDateMessage(value: string): string | null {
+function getPastSearchDateMessage(value: string): string | null {
   const iso = parseTypedDateToIso(value);
   if (!iso) return null;
 
@@ -794,7 +785,7 @@ type ApiHallDetails = {
 
 type HallDetailsResponse = ApiHallDetails | { data: ApiHallDetails };
 
-export type HallByIdLoadResult =
+type HallByIdLoadResult =
   | {
       status: "ok";
       hall: HallDetails;

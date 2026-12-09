@@ -18,7 +18,7 @@ export function externalToNotification(b: ExternalBooking): HallBookingNotificat
     periods: [], canPublish: false, canDelete: false, isPublished: false };
 }
 
-export function externalBookingsChanged(hallId: string) {
+function externalBookingsChanged(hallId: string) {
   window.dispatchEvent(new CustomEvent(EXTERNAL_BOOKINGS_CHANGED, { detail: { hallId } }));
   notifyPublicHallsChanged();
 }

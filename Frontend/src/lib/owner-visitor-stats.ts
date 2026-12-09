@@ -73,9 +73,3 @@ export function formatConversionRate(value: number, locale: string): string {
     minimumFractionDigits: value % 1 === 0 ? 0 : 1,
   }).format(Math.max(0, value))}%`;
 }
-
-/** Relative bar fill so the largest metric reads full without capping tiny values to zero. */
-export function relativeBarPercent(value: number, peak: number): number {
-  if (peak <= 0) return 0;
-  return Math.min(100, Math.max(8, Math.round((value / peak) * 100)));
-}

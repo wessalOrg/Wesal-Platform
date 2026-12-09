@@ -1,7 +1,7 @@
 /** Backend ProfessionalProfileService.MaxBioLength */
 export const PROFESSIONAL_BIO_MAX = 300;
 
-export type ProfessionalBioIssue = "tooLong";
+type ProfessionalBioIssue = "tooLong";
 
 export function validateProfessionalBio(bio: string): ProfessionalBioIssue | null {
   if (bio.trim().length > PROFESSIONAL_BIO_MAX) return "tooLong";

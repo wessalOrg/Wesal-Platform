@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -8,7 +8,6 @@ import { useT } from "@/i18n";
 import PostFavoriteButton from "@/components/posts/PostFavoriteButton";
 import { discoverItemHref } from "@/lib/discover-filter";
 import {
-  hydrateSavedHallsFromServer,
   isHallSaved,
   subscribeSavedHalls,
   toggleSavedHall,
@@ -171,10 +170,6 @@ function HallHeartButton({ hallId }: { hallId: string }) {
     () => isHallSaved(hallId),
     () => false,
   );
-
-  useEffect(() => {
-    void hydrateSavedHallsFromServer();
-  }, []);
 
   function toggle(event: React.MouseEvent) {
     event.preventDefault();

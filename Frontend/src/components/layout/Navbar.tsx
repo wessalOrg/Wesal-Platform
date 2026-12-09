@@ -211,10 +211,7 @@ export default function Navbar({
               overlay ? "wesal-navbar-mobile--overlay" : ""
             }`}
           >
-            <div className="wesal-navbar-mobile-ink" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hero/dream-ink.webp" alt="" className="wesal-navbar-mobile-ink-img" decoding="async" />
-            </div>
+            <div className="wesal-navbar-mobile-ink" aria-hidden="true" />
             <div className="wesal-navbar-mobile-head relative z-10 mb-5 flex items-center gap-2">
               <p className="wesal-navbar-mobile-title min-w-0 flex-1 font-extrabold text-[var(--wesal-maroon)]">
                 {t("nav.menu")}

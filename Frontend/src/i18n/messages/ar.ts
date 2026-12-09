@@ -2,6 +2,8 @@ import type { MessageCatalog } from "@/i18n/types";
 
 /** Canonical Arabic messages — also used as fallback for missing English keys. */
 const ar: MessageCatalog = {
+  "notifications.read.forbidden": "ليس لديك صلاحية تحديث حالة قراءة هذا الإشعار.",
+  "notifications.read.failed": "تعذر تحديث حالة قراءة الإشعار. يرجى إعادة المحاولة.",
   "offers.validation.startInvalid": "تاريخ أو وقت بداية العرض غير صحيح. اختره من التقويم.",
   "offers.validation.endInvalid": "تاريخ أو وقت نهاية العرض غير صحيح. اختره من التقويم.",
   "offers.validation.dateRequiredHint": "التاريخ والوقت مطلوبان.",
@@ -874,6 +876,11 @@ const ar: MessageCatalog = {
   "messages.title": "الرسائل",
   "messages.inboxTitle": "رسائلي",
   "messages.unreadCount": "{count} رسائل غير مقروءة",
+  "messages.unreadTotal": "إجمالي غير المقروء: {count}",
+  "messages.inquiry.historical": "محتوى مرتبط بهذه الرسالة",
+  "offers.errors.unavailable": "هذا العرض غير متاح حاليًا.",
+  "messages.unreadLoading": "جارٍ تحديث إجمالي غير المقروء",
+  "messages.unreadUnavailable": "تعذر تحديث إجمالي غير المقروء. ستتم إعادة المحاولة.",
   "messages.crashRecover": "تعذر عرض المحادثة. حاول مرة أخرى.",
   "messages.inboxSubtitle": "محادثاتك مع أصحاب القاعات.",
   "messages.inboxEmpty": "لا توجد محادثات بعد. يمكن التواصل مع قاعة من صفحة التفاصيل.",
@@ -3068,6 +3075,7 @@ const ar: MessageCatalog = {
   "messages.role.user": "مستخدم",
   "messages.role.admin": "فريق وصال - الإدارة",
   "messages.role.customer": "عميل",
+  "messages.role.provider": "مقدم خدمات",
   "messages.inquiry.post": "منشور",
   "messages.inquiry.offer": "عرض",
   "messages.inquiry.item": "استفسار",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAccountAccess } from "@/hooks/useAccountAccess";
+import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { useT } from "@/i18n";
 import { useUiLang } from "@/components/layout/LanguageProvider";
 import { formatRelativeTime } from "@/lib/relative-time";
@@ -32,6 +33,7 @@ export default function ConversationListItem({
   const t = useT();
   const lang = useUiLang();
   const { isHallOwner, isAdmin, isProfessional } = useAccountAccess();
+  const peerRole = useConversationPeerRole(selected ? conversation : null);
   const adminThread = isAdminAccountConversation(conversation);
   const peerIsAdmin = isProfessional ? adminThread : isOwnerAdminConversation(conversation);
   const title =
@@ -48,18 +50,18 @@ export default function ConversationListItem({
         viewerIsAdmin: isAdmin,
         peerIsAdmin: adminThread,
         peerIsCustomer: isProfessional && conversation.kind === "CustomerProvider",
+        peerIsProvider: !isProfessional && conversation.kind === "CustomerProvider",
+        peerRole,
       });
   const preview = conversationListPreview(
     conversation.lastMessagePreview,
     Boolean(conversation.lastMessageHasAttachment),
   );
   const time = formatRelativeTime(conversation.lastMessageAt ?? conversation.createdAt);
-  const unreadCount = selected
-    ? 0
-    : Math.max(
-        conversation.unreadMessageCount || 0,
-        conversation.isUnread ? 1 : 0,
-      );
+  const unreadCount = Math.max(
+    conversation.unreadMessageCount || 0,
+    conversation.isUnread ? 1 : 0,
+  );
   const unreadLabel = formatUnreadCount(unreadCount);
   const unread = Boolean(unreadLabel);
   const avatarUrl = conversation.otherParticipantAvatarUrl?.trim() || null;

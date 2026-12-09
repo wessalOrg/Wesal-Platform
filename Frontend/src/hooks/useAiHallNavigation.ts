@@ -10,7 +10,7 @@ import { fetchHallDetails } from "@/services/halls";
 
 const PROBE_MS = 3_000;
 
-export type AiHallNavNotice = {
+type AiHallNavNotice = {
   hallId: string;
   messageKey: string;
 };

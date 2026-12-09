@@ -1,6 +1,6 @@
 "use client";
 
-export type MabroukPose =
+type MabroukPose =
   | "favoritesEmpty"
   | "removeConfirm"
   | "messageEmpty"

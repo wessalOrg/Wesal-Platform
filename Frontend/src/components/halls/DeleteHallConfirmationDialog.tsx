@@ -8,7 +8,7 @@ import { hallDeletionFeedbackKind } from "@/lib/owner-hall-deletion-ui";
 import "@/components/halls/notifications/hall-notifications.css";
 import "@/components/halls/hall-deletion.css";
 
-export type DeleteHallConfirmationDialogProps = {
+type DeleteHallConfirmationDialogProps = {
   open: boolean;
   hallId: string;
   hallName: string;
@@ -49,7 +49,7 @@ export default function DeleteHallConfirmationDialog({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lockBodyScroll();
-    window.setTimeout(() => cancelRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => cancelRef.current?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -81,6 +81,7 @@ export default function DeleteHallConfirmationDialog({
 
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
       previousFocusRef.current?.focus();

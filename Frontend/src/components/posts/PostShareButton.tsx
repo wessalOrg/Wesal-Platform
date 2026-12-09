@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { fetchPostShareLink, recordPostShare } from "@/services/posts";
 
@@ -23,6 +23,16 @@ export default function PostShareButton({
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current != null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   async function share() {
     if (busy) return;
@@ -42,7 +52,11 @@ export default function PostShareButton({
       void recordPostShare(postId);
       setCopied(true);
       onCopied?.();
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copiedTimerRef.current != null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copiedTimerRef.current = null;
+      }, 2000);
     } catch {
       setCopied(false);
     } finally {

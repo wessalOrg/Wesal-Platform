@@ -1,17 +1,12 @@
 import api from "@/lib/api";
-import { ApiError } from "@/lib/api-error";
 import {
   mapAccountLockStatus,
   mapAdminActionResult,
-  mapAdminLockedAccountPage,
-  mapAdminModeratedContent,
   mapAdminModeratedContentPage,
 } from "@/lib/admin-moderation-mapper";
 import type {
   AccountLockStatus,
   AdminActionResult,
-  AdminLockedAccountPage,
-  AdminModeratedContent,
   AdminModeratedContentPage,
   AdminModerationListQuery,
   CreateAccountLockPayload,
@@ -70,17 +65,6 @@ export async function lockProfessionalAccount(
   return mapAccountLockStatus(data);
 }
 
-/** GET /admin/moderation/users/{userId}/lock */
-export async function fetchProfessionalLockStatus(
-  userId: string,
-): Promise<AccountLockStatus> {
-  const { data } = await api.get<unknown>(
-    `${ADMIN_MODERATION_PATH}/users/${encodeURIComponent(userId)}/lock`,
-    { timeout: 10000 },
-  );
-  return mapAccountLockStatus(data);
-}
-
 /** DELETE /admin/moderation/users/{userId}/lock */
 export async function unlockProfessionalAccount(
   userId: string,
@@ -103,19 +87,6 @@ export async function fetchAdminModeratedPosts(
   return mapAdminModeratedContentPage(data, "post");
 }
 
-/** GET /admin/moderation/posts/{postId} */
-export async function fetchAdminModeratedPost(
-  postId: string,
-): Promise<AdminModeratedContent> {
-  const { data } = await api.get<unknown>(
-    `${ADMIN_MODERATION_PATH}/posts/${encodeURIComponent(postId)}`,
-    { timeout: 10000 },
-  );
-  const mapped = mapAdminModeratedContent(data, "post");
-  if (!mapped) throw new ApiError("admin.moderation.errors.notFound", 404);
-  return mapped;
-}
-
 /** GET /admin/moderation/offers */
 export async function fetchAdminModeratedOffers(
   query: AdminModerationListQuery = {},
@@ -125,41 +96,6 @@ export async function fetchAdminModeratedOffers(
     timeout: 15000,
   });
   return mapAdminModeratedContentPage(data, "offer");
-}
-
-/** GET /admin/moderation/offers/{offerId} */
-export async function fetchAdminModeratedOffer(
-  offerId: string,
-): Promise<AdminModeratedContent> {
-  const { data } = await api.get<unknown>(
-    `${ADMIN_MODERATION_PATH}/offers/${encodeURIComponent(offerId)}`,
-    { timeout: 10000 },
-  );
-  const mapped = mapAdminModeratedContent(data, "offer");
-  if (!mapped) throw new ApiError("admin.moderation.errors.notFound", 404);
-  return mapped;
-}
-
-/** GET /admin/moderation/locked/coordinators */
-export async function fetchLockedCoordinators(
-  query: AdminModerationListQuery = {},
-): Promise<AdminLockedAccountPage> {
-  const { data } = await api.get<unknown>(
-    `${ADMIN_MODERATION_PATH}/locked/coordinators`,
-    { params: listParams(query), timeout: 15000 },
-  );
-  return mapAdminLockedAccountPage(data);
-}
-
-/** GET /admin/moderation/locked/photographers */
-export async function fetchLockedPhotographers(
-  query: AdminModerationListQuery = {},
-): Promise<AdminLockedAccountPage> {
-  const { data } = await api.get<unknown>(
-    `${ADMIN_MODERATION_PATH}/locked/photographers`,
-    { params: listParams(query), timeout: 15000 },
-  );
-  return mapAdminLockedAccountPage(data);
 }
 
 /**

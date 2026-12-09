@@ -7,14 +7,14 @@ import type { ThreadMessage } from "@/types/messages";
  * Latest Admin review notice for a professional account status panel.
  * Reasons/notes come only from backend-localized notification bodies — never fabricated.
  */
-export function findLatestProfessionalReviewNotification(
+function findLatestProfessionalReviewNotification(
   phase: ProfessionalAccountPhase,
 ): PlatformNotification | null {
   const types =
     phase === "rejected"
-      ? (["registration_rejected"] as const)
+      ? (["registration_rejected", "account_rejected"] as const)
       : phase === "needs_changes"
-        ? (["registration_needs_changes"] as const)
+        ? (["registration_needs_changes", "account_needs_edit"] as const)
         : [];
   if (types.length === 0) return null;
 
@@ -32,7 +32,7 @@ export function findLatestProfessionalReviewNotification(
  * Pull the Admin-authored reason out of a rejection notification body.
  * Backend templates wrap the reason in quotes: … : "reason"
  */
-export function extractRegistrationReviewReason(body: string): string {
+function extractRegistrationReviewReason(body: string): string {
   const trimmed = body.trim();
   if (!trimmed) return "";
   const quoted = trimmed.match(/[«"“]([^»"”]+)[»"”]/u);

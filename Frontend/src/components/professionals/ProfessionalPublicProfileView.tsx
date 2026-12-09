@@ -16,6 +16,7 @@ import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { useAccountPublishingLock } from "@/hooks/useAccountPublishingLock";
 import { useProfessionalAccountAccess } from "@/hooks/useProfessionalAccountAccess";
 import { useProfessionalPublicProfile } from "@/hooks/useProfessionalPublicProfile";
+import ConversationInquiryFeedback from "@/components/messages/ConversationInquiryFeedback";
 import { useStartProfessionalConversation } from "@/hooks/useStartProfessionalConversation";
 import { useT } from "@/i18n";
 import { ApiError } from "@/lib/api-error";
@@ -79,7 +80,9 @@ function ProfessionalProfileWorkspace({
     useProfessionalAccountAccess();
   const { status, profile, errorKey, loading, reload } =
     useProfessionalPublicProfile(userId);
-  const { start, starting, error: contactError } = useStartProfessionalConversation();
+  const { start, starting: contactBusy, error: contactFailure, retry, inquiryKey } = useStartProfessionalConversation();
+  const starting = contactBusy && inquiryKey === `profile:${profile?.userId}`;
+  const contactError = inquiryKey === `profile:${profile?.userId}` ? contactFailure : null;
   const [tab, setTab] = useState<ProfessionalProfileTab>("posts");
   const [bioOpen, setBioOpen] = useState(false);
   const [localBio, setLocalBio] = useState<string | null | undefined>(undefined);
@@ -523,11 +526,7 @@ function ProfessionalProfileWorkspace({
                       : t(messageLabelKey(profile))}</span>
                   </button>
                 )}
-                {contactError ? (
-                  <p className="ppp-message-error" role="alert">
-                    {contactError}
-                  </p>
-                ) : null}
+                <ConversationInquiryFeedback error={contactError} onRetry={() => { void retry(); }} />
               </div>
             ) : null}
           </div>

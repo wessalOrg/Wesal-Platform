@@ -5,7 +5,7 @@ import MabroukFigure from "@/components/brand/MabroukFigure";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
-export type StopOfferConfirmDialogProps = {
+type StopOfferConfirmDialogProps = {
   open: boolean;
   busy?: boolean;
   errorKey?: string | null;
@@ -35,7 +35,7 @@ export default function StopOfferConfirmDialog({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lockBodyScroll();
-    window.setTimeout(() => cancelRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => cancelRef.current?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -63,6 +63,7 @@ export default function StopOfferConfirmDialog({
 
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
       previousFocusRef.current?.focus();

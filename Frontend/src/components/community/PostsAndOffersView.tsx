@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { OfferDetailsDialog } from "@/components/offers/ProfessionalOfferDetails";
 import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useContentPagination } from "@/hooks/useContentPagination";
 import { useOfferLifecycle } from "@/hooks/useOfferLifecycle";
@@ -18,7 +20,19 @@ export default function PostsAndOffersView() {
     <CommunityHeading />
     <ContentSection kind="offers" />
     <ContentSection kind="posts" />
+    <Suspense fallback={null}><LinkedOfferDetails /></Suspense>
   </div></PublicPublishersProvider>;
+}
+
+function LinkedOfferDetails() {
+  const params = useSearchParams(), router = useRouter();
+  if (!params.has("offer")) return null;
+  const offerId = params.get("offer")?.trim() ?? "";
+  const close = () => {
+    const next = new URLSearchParams(params.toString()); next.delete("offer");
+    router.replace(`/posts-and-offers${next.size ? `?${next}` : ""}`, { scroll: false });
+  };
+  return <OfferDetailsDialog key={offerId} offerId={offerId} onClose={close} />;
 }
 
 function CommunityHeading() {

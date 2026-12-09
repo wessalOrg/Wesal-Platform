@@ -6,7 +6,7 @@ import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import "@/components/halls/notifications/hall-notifications.css";
 import "@/components/halls/schedule/owner-deletion.css";
 
-export type DeleteConfirmationDialogProps = {
+type DeleteConfirmationDialogProps = {
   open: boolean;
   busy?: boolean;
   errorKey?: string | null;
@@ -44,7 +44,7 @@ export default function DeleteConfirmationDialog({
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lockBodyScroll();
-    window.setTimeout(() => confirmRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => confirmRef.current?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -76,6 +76,7 @@ export default function DeleteConfirmationDialog({
 
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
       previousFocusRef.current?.focus();

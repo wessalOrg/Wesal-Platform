@@ -95,7 +95,7 @@ function OwnerSidebarView({
                       {item.id === "messages" ? (
                         <UnreadBadge
                           count={messagesUnread}
-                          label={t("messages.unreadCount", { count: messagesUnread })}
+                          label={t("messages.unreadTotal", { count: messagesUnread })}
                           data-testid="owner-nav-messages-unread"
                         />
                       ) : null}

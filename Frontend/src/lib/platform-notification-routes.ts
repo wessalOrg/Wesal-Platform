@@ -4,8 +4,11 @@ import {
   REGULAR_PROFILE_PATH,
   adminHallSubmissionPath,
   professionalAdminMessagesPath,
+  adminAccountMessagesPath,
+  ADMIN_MESSAGES_PATH,
 } from "@/lib/account-profile-path";
 import {
+  conversationMessagesPath,
   SEEKER_BOOKINGS_PATH,
   SEEKER_MESSAGES_PATH,
   SEEKER_OFFERS_PATH,
@@ -19,6 +22,8 @@ import {
 } from "@/lib/hall-owner-query-keys";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { eventRequestConversationId, isEventRequestNotification } from "@/lib/event-request-notification";
+import { isAdminRole, isHallOwnerRole, isProfessionalRole } from "@/lib/account-role";
+import type { WesalRole } from "@/types/session";
 import type {
   NotificationAudience,
   PlatformNotification,
@@ -30,6 +35,7 @@ export function resolveNotificationActionUrl(
   metadata: PlatformNotification["metadata"] = {},
   actionUrl?: string | null,
   audience?: NotificationAudience,
+  role?: WesalRole | null,
 ): string {
   if (isEventRequestNotification(type)) {
     const base = type === "event_request_hall" ? "/owner/messages" : SEEKER_MESSAGES_PATH;
@@ -40,6 +46,34 @@ export function resolveNotificationActionUrl(
   const hallId = metadata.hall_id?.trim() || "";
   const bookingId = metadata.booking_id?.trim() || "";
   const conversationId = metadata.conversation_id?.trim() || "";
+  if (type === "new_message") {
+    // Old persisted links can reference the public/seeker/owner interface.
+    // Only extract IDs/known query options from supported internal message routes.
+    const link = explicit && /^\/(?:messages(?:\/[^/?#]+)?|profile\/messages|owner\/messages|admin\/messages)(?:[?#]|$)/.test(explicit)
+      ? new URL(explicit, "https://wesal.invalid") : null;
+    let legacyId = link?.searchParams.get("conversation_id")?.trim() || "";
+    if (!legacyId && link?.pathname.startsWith("/messages/")) {
+      try { legacyId = decodeURIComponent(link.pathname.slice("/messages/".length)).trim(); } catch { /* Invalid encoding cannot identify a conversation. */ }
+    }
+    const id = conversationId || legacyId;
+    const recipientRole = role || (audience === "admin" ? "Admin" : audience === "owner" ? "HallOwner" : null);
+    if (/[\u0000-\u001f\u007f]/.test(id)) return conversationMessagesPath(recipientRole);
+    if (!isAdminRole(recipientRole) && id && link && (!conversationId || conversationId === legacyId) &&
+      (!role || link.pathname.startsWith("/messages/"))) return explicit!;
+    const contactAdmin = link?.searchParams.get("contact") === "admin";
+    const hall = link?.searchParams.get("hallId") || hallId || null;
+    const base = isAdminRole(recipientRole)
+      ? id ? adminAccountMessagesPath(id, link?.searchParams.get("peer")) : ADMIN_MESSAGES_PATH
+      : contactAdmin && isProfessionalRole(recipientRole) ? professionalAdminMessagesPath(id || null)
+      : contactAdmin && isHallOwnerRole(recipientRole) ? ownerAdminMessagesPath(hall, id || null)
+      : conversationMessagesPath(recipientRole, { conversationId: id, hallId: hall });
+    const destination = new URL(base, "https://wesal.invalid");
+    for (const key of ["hallId", "attach"] as const) {
+      const value = link?.searchParams.get(key);
+      if (value) destination.searchParams.set(key, value);
+    }
+    return destination.pathname + destination.search;
+  }
   const postId = metadata.post_id?.trim() || "";
   const offerId = metadata.offer_id?.trim() || "";
   const staleOwnerBookingHref =
@@ -87,16 +121,6 @@ export function resolveNotificationActionUrl(
     case "account_needs_edit":
     case "account_rejected":
       return professionalAdminMessagesPath(conversationId || null);
-    case "new_message":
-      // Admin→professional kinds set an explicit actionUrl with contact=admin.
-      // Generic new_message only deep-links the conversation id.
-      return conversationId
-        ? audience === "owner"
-          ? `/owner/messages?conversation_id=${encodeURIComponent(conversationId)}`
-          : `${SEEKER_MESSAGES_PATH}?conversation_id=${encodeURIComponent(conversationId)}`
-        : audience === "owner"
-          ? "/owner/messages"
-          : SEEKER_MESSAGES_PATH;
     case "offer_published":
     case "offer_edits_saved":
     case "offer_ending_soon":

@@ -39,10 +39,11 @@ test.beforeAll(async () => {
     import{replaceHelpTickets}from'./src/lib/help-center-storage';
     window.requests=[];window.writes=[];window.lang=window.seedLang||'en';document.documentElement.dir=window.lang==='ar'?'rtl':'ltr';
     window.rows=Array.from({length:window.seedTotal??201},(_,i)=>({id:'ticket-'+(i+1),userId:window.duplicate?'user-'+(i%2):'user-'+(i+1),userName:'User '+(window.duplicate?i%2:i+1),question:'Question '+(i+1),createdAt:new Date(Date.UTC(2030,0,1,0,0,-i)).toISOString(),status:'open',reply:null,repliedAt:null,userUnread:false,adminUnread:true}));
-    if(window.demo)replaceHelpTickets(window.rows);
     window.actions={login(id,role='Admin'){const token=(window.demo?'stub-':'')+id+'-token';setAccessToken(token);setStoredAuth({token,user:{id,role}})},logout:clearAuthSession,
       refresh(){window.dispatchEvent(new Event(HELP_CENTER_CHANGE_EVENT))},language(lang){window.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';window.dispatchEvent(new Event('language'))}};
+    // Account-scoped help cache (ISS-SEC-STORE-001): seed demo tickets only after login.
     if(window.seedRole!=='Guest')actions.login('A',window.seedRole||'Admin');
+    if(window.demo)replaceHelpTickets(window.rows);
     window.summary=countUnreadHelpConversations;
     createRoot(document.getElementById('root')).render(<><Sidebar/><Page/></>);` },
     bundle: true, write: false, platform: "browser", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },

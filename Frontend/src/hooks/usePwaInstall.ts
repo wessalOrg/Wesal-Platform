@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 /** Minimal typing for the Chromium install prompt event. */
-export type BeforeInstallPromptEvent = Event & {
+type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };

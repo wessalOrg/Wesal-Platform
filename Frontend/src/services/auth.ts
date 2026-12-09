@@ -8,7 +8,7 @@ export function wakeRemoteApi(): void {
   void api.get("/halls/featured", { timeout: AUTH_REQUEST_TIMEOUT_MS }).catch(() => undefined);
 }
 
-export type RegisterPayload = {
+type RegisterPayload = {
   fullName: string;
   email: string;
   password: string;
@@ -19,7 +19,7 @@ export type RegisterPayload = {
 /** Backend AccountApprovalStatus (numeric enum). */
 export type AccountApprovalStatus = "Approved" | "Pending" | "Rejected" | "NeedsChanges" | number;
 
-export type RegisterResult = {
+type RegisterResult = {
   id: string;
   fullName: string;
   email: string;
@@ -72,12 +72,12 @@ export async function registerAccount(payload: RegisterPayload): Promise<Registe
   return mapRegisterResult(data);
 }
 
-export type LoginPayload = {
+type LoginPayload = {
   email: string;
   password: string;
 };
 
-export type LoginResult = {
+type LoginResult = {
   id: string;
   fullName: string;
   email: string;
@@ -86,7 +86,7 @@ export type LoginResult = {
   token: string;
 };
 
-export type GoogleAuthResult = {
+type GoogleAuthResult = {
   requiresRegistration: boolean;
   registrationToken?: string;
   email?: string;
@@ -134,7 +134,7 @@ export async function loginAccount(payload: LoginPayload): Promise<LoginResult> 
   return mapLoginResult(data);
 }
 
-export type ForgotPasswordResult = {
+type ForgotPasswordResult = {
   message: string;
 };
 
@@ -148,14 +148,14 @@ export async function forgotPassword(email: string): Promise<ForgotPasswordResul
   return data;
 }
 
-export type ResetPasswordPayload = {
+type ResetPasswordPayload = {
   email: string;
   token: string;
   newPassword: string;
   confirmPassword: string;
 };
 
-export type ResetPasswordResult = {
+type ResetPasswordResult = {
   message: string;
 };
 

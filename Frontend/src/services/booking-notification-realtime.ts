@@ -174,11 +174,3 @@ export function subscribeOwnerBookingRequestEvents(onEvent: EventHandler): () =>
     void stopHub();
   };
 }
-
-export function emitOwnerBookingRequestEvent(raw: unknown) {
-  if (typeof window === "undefined") {
-    publish(raw);
-    return;
-  }
-  window.dispatchEvent(new CustomEvent(OWNER_BOOKING_REQUEST_EVENT, { detail: raw }));
-}

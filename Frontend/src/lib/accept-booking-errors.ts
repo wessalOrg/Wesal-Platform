@@ -2,7 +2,7 @@ import { ApiError } from "@/lib/api-error";
 import { tryParseOwnerBookingRequestStatus } from "@/lib/owner-booking-status";
 import type { OwnerBookingRequestStatus } from "@/types/hall-notifications";
 
-export type AcceptBookingErrorKind =
+type AcceptBookingErrorKind =
   | "cancelled"
   | "conflict"
   | "unauthorized"

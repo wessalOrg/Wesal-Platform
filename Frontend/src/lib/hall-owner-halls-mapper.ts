@@ -28,7 +28,7 @@ import type { HallExpiryWarning, HallOwnerHall } from "@/types/hall-owner-halls"
  *   PendingReview | Approved | Rejected
  * UI maps PendingReview → Pending.
  */
-export type HallOwnerHallDto = {
+type HallOwnerHallDto = {
   id?: string | null;
   hallId?: string | null;
   name?: string | null;

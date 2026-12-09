@@ -172,7 +172,7 @@ function mergeUniqueMediaUrls(...groups: string[][]): string[] {
   return result;
 }
 
-export function mapAdminPendingHalls(payload: unknown): AdminPendingHall[] {
+function mapAdminPendingHalls(payload: unknown): AdminPendingHall[] {
   const root =
     payload && typeof payload === "object"
       ? (payload as Record<string, unknown>)

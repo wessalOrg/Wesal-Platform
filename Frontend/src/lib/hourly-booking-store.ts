@@ -1,4 +1,8 @@
 import type { HourlyBookingInput, HourlyBookingResult } from "@/types/hourly-booking";
+import {
+  readAuthenticatedAccount,
+  type AuthenticatedAccount,
+} from "@/lib/authenticated-account";
 
 const STORAGE_KEY = "wesal-hourly-local";
 
@@ -16,10 +20,28 @@ function canUseStorage(): boolean {
   return typeof window !== "undefined";
 }
 
+function storageKey(account: AuthenticatedAccount | null): string {
+  return account
+    ? `${STORAGE_KEY}:user:${encodeURIComponent(account.userId)}`
+    : `${STORAGE_KEY}:guest`;
+}
+
+/** Drop the legacy unscoped demo key so account B cannot read account A drafts. */
+function purgeLegacyUnscopedKey() {
+  if (!canUseStorage()) return;
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* private mode / quota */
+  }
+}
+
 function readStore(): StoreShape {
   if (!canUseStorage()) return emptyStore();
+  const account = readAuthenticatedAccount();
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    purgeLegacyUnscopedKey();
+    const raw = window.sessionStorage.getItem(storageKey(account));
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as StoreShape;
     return {
@@ -37,7 +59,13 @@ function readStore(): StoreShape {
 
 function writeStore(store: StoreShape) {
   if (!canUseStorage()) return;
-  window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  const account = readAuthenticatedAccount();
+  try {
+    purgeLegacyUnscopedKey();
+    window.sessionStorage.setItem(storageKey(account), JSON.stringify(store));
+  } catch {
+    /* private mode / quota */
+  }
 }
 
 export function listHourlyBookings(hallId: string, dateIso?: string): HourlyBookingResult[] {

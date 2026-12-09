@@ -8,7 +8,7 @@ import type {
   HallSubscriptionStatus,
 } from "@/types/hall-subscription";
 
-export type HallSubscriptionErrorKind = Exclude<
+type HallSubscriptionErrorKind = Exclude<
   HallSubscriptionLoadStatus,
   "idle" | "loading" | "ready"
 >;
@@ -23,7 +23,7 @@ export class HallSubscriptionError extends ApiError {
   }
 }
 
-export function hallSubscriptionErrorKind(err: unknown): HallSubscriptionErrorKind {
+function hallSubscriptionErrorKind(err: unknown): HallSubscriptionErrorKind {
   const status = err instanceof ApiError ? err.status : undefined;
   if (status === 401) return "unauthorized";
   if (status === 403) return "forbidden";
@@ -69,7 +69,7 @@ function normalizeToken(value: unknown): string {
 /**
  * Maps Mohammed's status field only. Does not infer Active/Locked from dates or flags.
  */
-export function parseHallSubscriptionStatus(value: unknown): HallSubscriptionStatus | null {
+function parseHallSubscriptionStatus(value: unknown): HallSubscriptionStatus | null {
   const token = normalizeToken(value);
   if (!token) return null;
   if (token === "active" || token === "paid" || token === "current") return "active";

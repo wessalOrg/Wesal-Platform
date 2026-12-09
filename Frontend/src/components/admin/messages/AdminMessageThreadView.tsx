@@ -9,6 +9,9 @@ import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useRejectionArrival } from "@/hooks/useRejectionArrival";
 import { useRetryingMessages } from "@/hooks/useRetryingMessages";
 import { useThreadScroll } from "@/hooks/useThreadScroll";
+import { useConversationReadState } from "@/hooks/useConversationReadState";
+import { useConversationContext } from "@/hooks/useConversationContext";
+import ProductInquiryCard from "@/components/offers/ProductInquiryCard";
 import { useT } from "@/i18n";
 import { classifyAdminMessageCategory } from "@/lib/admin-message-category";
 import { isBookingRejectionContent } from "@/lib/booking-rejection-message";
@@ -92,6 +95,14 @@ export default function AdminMessageThreadView({
   const localizedHallName = thread ? conversationHallLabel(thread, lang) : title;
   const messages = (thread?.messages ?? []).filter((message) => message?.id);
   const lastMessage = messages[messages.length - 1];
+  const displayedConversationId = conversationId ?? thread?.conversationId ?? null;
+  const inquiryContext = useConversationContext(displayedConversationId, messages);
+  const viewRef = useConversationReadState(
+    displayedConversationId,
+    currentUserId,
+    Boolean(thread && thread.conversationId === displayedConversationId && (status === "ready" || status === "empty")),
+    `${messages.length}:${lastMessage?.id ?? ""}`,
+  );
   const { scrollerRef, unseenCount, unseenRejection, onScroll, scrollToLatest } = useThreadScroll(
     conversationId ?? thread?.conversationId ?? null,
     messages.length,
@@ -153,7 +164,8 @@ export default function AdminMessageThreadView({
         </button>
       </header>
 
-      <div className="relative min-h-0 flex-1">
+      {inquiryContext ? <div className="shrink-0 p-2"><ProductInquiryCard context={inquiryContext} variant="compact" /></div> : null}
+      <div ref={viewRef} className="relative min-h-0 flex-1">
         <div
           ref={scrollerRef}
           className="absolute inset-0 space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain bg-[#fbf8f5] px-3 py-4 sm:px-4"

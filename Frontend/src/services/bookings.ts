@@ -23,7 +23,7 @@ import type {
 } from "@/types/booking";
 
 /** Real sessions use the booking APIs; local demo sessions use the mock store. */
-export function bookingsUseMock(): boolean {
+function bookingsUseMock(): boolean {
   if (!isDemoModeEnabled()) return false;
   const token = getAccessToken();
   return !token || token.startsWith("stub-");

@@ -312,10 +312,11 @@ export async function markAdminHallSubscriptionPaid(
 /**
  * GET /api/v1/admin/subscriptions (US-ADMIN-11 / FR-SUB-06).
  */
-export async function fetchAdminSubscriptionOverview(): Promise<AdminSubscriptionOwnerGroup[]> {
+export async function fetchAdminSubscriptionOverview(signal?: AbortSignal): Promise<AdminSubscriptionOwnerGroup[]> {
   if (usesDemoAdminStub()) return [];
   const { data } = await api.get<unknown>("/admin/subscriptions", {
     timeout: 10000,
+    signal,
   });
   return mapAdminSubscriptionOverview(data);
 }

@@ -1,14 +1,14 @@
 import { canCancelBooking } from "@/lib/booking-status";
 import type { BookingStatus } from "@/types/booking";
 
-export type CancelUiPhase =
+type CancelUiPhase =
   | "pending"
   | "cancelling"
   | "cancelled"
   | "finalized"
   | "failed";
 
-export type CancelUiSnapshot = {
+type CancelUiSnapshot = {
   status: BookingStatus;
   cancelling: boolean;
   locked: boolean;
@@ -27,7 +27,7 @@ export type CancelUiView = {
   errorKey: string | null;
 };
 
-export function isCancelConflictMessage(key: string | null | undefined): boolean {
+function isCancelConflictMessage(key: string | null | undefined): boolean {
   if (!key) return false;
   return (
     key === "errors.booking.cancel.accepted" ||
@@ -37,7 +37,7 @@ export function isCancelConflictMessage(key: string | null | undefined): boolean
   );
 }
 
-export function resolveCancelUiPhase(snapshot: CancelUiSnapshot): CancelUiPhase {
+function resolveCancelUiPhase(snapshot: CancelUiSnapshot): CancelUiPhase {
   if (snapshot.cancelling) return "cancelling";
 
   if (snapshot.isFeedbackTarget && snapshot.errorKey) {

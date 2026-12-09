@@ -73,8 +73,10 @@ test("visibility revalidation tolerates offline errors and stops after cleanup",
 });
 
 test("development keeps Service Worker registration disabled and booking controls usable", async ({ page }) => {
-  test.skip(!process.env.WESAL_PWA_DEVELOPMENT_URL, "Requires the local development test server");
-  await setupExternalBookings(page);
+  const developmentOrigin = process.env.WESAL_PWA_DEVELOPMENT_URL;
+  test.skip(!developmentOrigin, "Requires the local development test server");
+  // Hit the development origin explicitly; suite baseURL may be an isolated production server.
+  await setupExternalBookings(page, { origin: developmentOrigin });
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistration())).toBeUndefined();
   await expect(page.getByTestId("pwa-update-banner")).toHaveCount(0);
   await page.getByTestId("owner-calendar-add-booking").click();

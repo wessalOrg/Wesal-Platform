@@ -1,7 +1,7 @@
 import { apiOrigin } from "@/lib/api";
 
 /** Browser origin of the API host (no `/api/v1`). Same source as REST + SignalR. */
-export function apiMediaOrigin(): string {
+function apiMediaOrigin(): string {
   return apiOrigin();
 }
 

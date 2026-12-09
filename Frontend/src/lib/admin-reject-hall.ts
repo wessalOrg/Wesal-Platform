@@ -1,6 +1,6 @@
 export const ADMIN_REJECT_REASON_MAX = 1000;
 
-export type AdminRejectReasonIssue = "tooLong";
+type AdminRejectReasonIssue = "tooLong";
 
 export function validateAdminRejectReason(reason: string): AdminRejectReasonIssue | null {
   if (reason.trim().length > ADMIN_REJECT_REASON_MAX) return "tooLong";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ChangeEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useT } from "@/i18n";
 
 type CoordinatorImageUploadFieldProps = {
@@ -30,28 +30,44 @@ export default function CoordinatorImageUploadField({
   const t = useT();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const previewUrl =
-    file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
+  const previewUrlRef = useRef<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const areaClass = compact
     ? "min-h-[5.75rem] w-full sm:min-h-[6.25rem]"
     : "aspect-[4/3] w-full";
 
+  const replacePreview = (nextUrl: string | null) => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = nextUrl;
+    setPreviewUrl(nextUrl);
+  };
+
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
-  }, [previewUrl]);
+  }, []);
 
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.files?.[0] ?? null;
     event.target.value = "";
+    replacePreview(
+      next && next.type.startsWith("image/") ? URL.createObjectURL(next) : null,
+    );
     onChange(next);
+  };
+
+  const onRemove = () => {
+    replacePreview(null);
+    onChange(null);
   };
 
   return (
     <div className="min-w-0" data-testid={testId}>
       <div className="mb-1 flex items-center gap-1">
-        <span className="text-[0.82rem] font-semibold text-[var(--wesal-text)]">{label}</span>
+        <label htmlFor={inputId} className="text-[0.82rem] font-semibold text-[var(--wesal-text)]">
+          {label}
+        </label>
         {required ? (
           <span className="text-[#c45b55]" aria-hidden="true">
             *
@@ -88,7 +104,7 @@ export default function CoordinatorImageUploadField({
               <button
                 type="button"
                 className="rounded-md bg-white/95 px-1.5 py-1 text-[0.65rem] font-bold text-[#b42318]"
-                onClick={() => onChange(null)}
+                onClick={onRemove}
               >
                 {t("auth.coordinator.setup.removeImage")}
               </button>

@@ -65,6 +65,8 @@ export default function OccasionServicesSection() {
                         alt=""
                         className="occasion-service-photo h-full w-full object-cover"
                         decoding="async"
+                        loading="lazy"
+                        fetchPriority="low"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                       <div className="absolute inset-x-0 bottom-0 px-3.5 pb-3.5 text-white">

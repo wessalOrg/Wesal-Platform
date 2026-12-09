@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type DeleteBookingErrorKind =
+type DeleteBookingErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

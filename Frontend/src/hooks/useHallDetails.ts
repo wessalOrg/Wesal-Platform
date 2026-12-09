@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchHallDetails } from "@/services/halls";
 import type { HallDetail, HallDetailsLoadResult } from "@/types/hall";
@@ -14,6 +14,7 @@ export function useHallDetails(hallId: string) {
   const { session, status: authStatus } = useAuth();
   const [reloadKey, setReloadKey] = useState(0);
   const [state, setState] = useState<LoadState>({ phase: "loading" });
+  const refreshGenerationRef = useRef(0);
   const fetchKey = `${hallId}|${reloadKey}|${authStatus}|${session.isAuthenticated}`;
   const [prevFetchKey, setPrevFetchKey] = useState(fetchKey);
   if (prevFetchKey !== fetchKey) {
@@ -26,7 +27,11 @@ export function useHallDetails(hallId: string) {
   }, []);
 
   const refreshQuiet = useCallback(() => {
-    void fetchHallDetails(hallId).then((result) => {
+    const requestedHallId = hallId;
+    const generation = refreshGenerationRef.current;
+    void fetchHallDetails(requestedHallId).then((result) => {
+      // Ignore responses that belong to a previous hall / auth generation.
+      if (generation !== refreshGenerationRef.current) return;
       if (result.status === "not_found") return;
       setState((current) => {
         if (current.phase === "fatal") return current;
@@ -39,9 +44,11 @@ export function useHallDetails(hallId: string) {
     if (authStatus !== "ready") return;
 
     let active = true;
+    refreshGenerationRef.current += 1;
+    const generation = refreshGenerationRef.current;
 
     void fetchHallDetails(hallId).then((result) => {
-      if (!active) return;
+      if (!active || generation !== refreshGenerationRef.current) return;
 
       if (result.status === "not_found") {
         setState({
@@ -56,6 +63,7 @@ export function useHallDetails(hallId: string) {
 
     return () => {
       active = false;
+      refreshGenerationRef.current += 1;
     };
   }, [hallId, reloadKey, authStatus, session.isAuthenticated]);
 

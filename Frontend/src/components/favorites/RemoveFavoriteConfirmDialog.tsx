@@ -5,7 +5,7 @@ import MabroukFigure from "@/components/brand/MabroukFigure";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
-export type RemoveFavoriteConfirmDialogProps = {
+type RemoveFavoriteConfirmDialogProps = {
   open: boolean;
   title: string;
   body: string;
@@ -34,7 +34,7 @@ export default function RemoveFavoriteConfirmDialog({
   useEffect(() => {
     if (!open) return;
     lockBodyScroll();
-    window.setTimeout(() => cancelRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => cancelRef.current?.focus(), 40);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -60,6 +60,7 @@ export default function RemoveFavoriteConfirmDialog({
     };
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
     };

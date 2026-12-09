@@ -9,6 +9,7 @@ import {
   type AuthenticatedAccount,
 } from "@/lib/authenticated-account";
 import { createRequestScope } from "@/lib/request-scope";
+import { createMessageDeliveryLedger } from "@/lib/message-delivery-ledger";
 import { getStoredAuth } from "@/lib/auth-storage";
 import { isProfessionalRole } from "@/lib/account-role";
 import { conversationTimeValue } from "@/lib/conversation-mapper";
@@ -55,14 +56,14 @@ type PageMetadata = Omit<ProfessionalConversationPage, "items">;
 type InboxLoad = { items: ConversationSummary[]; pagination: PageMetadata | null; customerError: string | null; excludedAdminIds?: string[] };
 
 async function loadInbox(professional: boolean, includeAdminAccount: boolean, current: () => boolean, signal: AbortSignal): Promise<InboxLoad> {
-  if (!professional) return { items: await fetchInboxConversations(), pagination: null, customerError: null };
+  if (!professional) return { items: await fetchInboxConversations(signal), pagination: null, customerError: null };
   let page: ProfessionalConversationPage | null = null;
   let failure: unknown;
   try { page = await fetchProfessionalConversationPage(1, signal); } catch (error) { failure = error; }
   if (!current()) return { items: [], pagination: null, customerError: null };
   let adminRow: ConversationSummary | null = null;
   if (includeAdminAccount) {
-    try { adminRow = await fetchMyAdminAccountConversation(); } catch { /* A missing admin thread must not hide customers. */ }
+    try { adminRow = await fetchMyAdminAccountConversation(signal); } catch { /* A missing admin thread must not hide customers. */ }
   }
   if (!page && !adminRow) throw failure;
   const { items, ...pagination } = page ?? { items: [] };
@@ -78,11 +79,19 @@ function orderConversations(items: ConversationSummary[]): ConversationSummary[]
     || right.conversationId.localeCompare(left.conversationId));
 }
 
+/** Keep newer local activity without retaining an obsolete server-owned identity. */
+function withServerIdentity(server: ConversationSummary, local: ConversationSummary | undefined): ConversationSummary {
+  return local ? { ...local, kind: server.kind, hallId: server.hallId, hallName: server.hallName,
+    otherParticipantId: server.otherParticipantId, otherParticipantName: server.otherParticipantName,
+    otherParticipantAvatarUrl: server.otherParticipantAvatarUrl } : server;
+}
+
 type InboxContext = { ownerKey: string; account: AuthenticatedAccount; includeAdminAccount: boolean; professional: boolean };
 type RowPatch = (row: ConversationSummary) => ConversationSummary;
 /** Mutable transport bookkeeping stays inside a session-owned controller, outside React state. */
 function createInboxScope(context: InboxContext | null) {
   const guard = createRequestScope();
+  const deliveries = createMessageDeliveryLedger();
   let controller: AbortController | null = null;
   let nextPage = 1;
   let morePending = false;
@@ -95,8 +104,8 @@ function createInboxScope(context: InboxContext | null) {
     return controller;
   };
   return {
-    context, ...guard,
-    dispose() { guard.dispose(); controller?.abort(); patches.clear(); pending = false; },
+    context, ...guard, deliveries,
+    dispose() { guard.dispose(); controller?.abort(); patches.clear(); deliveries.clear(); pending = false; },
     beginLoad() { morePending = false; return begin(); },
     beginMore() { if (morePending) return null; morePending = true; return begin(); },
     finishRequest(request: AbortController) {
@@ -127,10 +136,11 @@ type InboxState = {
   loadingMore: boolean;
   loadMoreError: string | null;
   hasMore: boolean;
+  reconcileVersion: number;
 };
 
 function emptyInbox(context: InboxContext | null): InboxState {
-  return { context, status: context ? "loading" : "idle", conversations: [], error: null, pagination: null, excludedAdminPages: {}, loadingMore: false, loadMoreError: null, hasMore: false };
+  return { context, status: context ? "loading" : "idle", conversations: [], error: null, pagination: null, excludedAdminPages: {}, loadingMore: false, loadMoreError: null, hasMore: false, reconcileVersion: 0 };
 }
 
 /**
@@ -177,8 +187,9 @@ export function useInboxConversations(
           if (!current()) return previous;
           const existing = previous.context === context ? previous.conversations : [];
           const byId = new Map(existing.map(row => [row.conversationId, row]));
-          const incoming = patchedItems.map(row => scope.changedAfter(row.conversationId, revision)
-            ? byId.get(row.conversationId) ?? row : row);
+          const incoming = patchedItems.map(row => (scope.changedAfter(row.conversationId, revision) ||
+            conversationTimeValue(byId.get(row.conversationId)?.lastMessageAt) > conversationTimeValue(row.lastMessageAt))
+            ? withServerIdentity(row, byId.get(row.conversationId)) : row);
           // Keep user-loaded later pages on professional refresh; other inboxes keep their full-list behavior.
           const merged = context.professional ? new Map(existing.map(row => [row.conversationId, row])) : new Map<string, ConversationSummary>();
           for (const row of incoming) merged.set(row.conversationId, row);
@@ -188,6 +199,7 @@ export function useInboxConversations(
           }
           const conversations = orderConversations([...merged.values()]);
           return { context, conversations, pagination, status: conversations.length ? "ready" : "empty", error: null,
+            reconcileVersion: previous.context === context ? previous.reconcileVersion : 0,
             excludedAdminPages: { ...(previous.context === context ? previous.excludedAdminPages : {}), ...(pagination ? { [pagination.pageNumber]: excludedAdminIds } : {}) },
             loadingMore: false, loadMoreError: customerError,
             hasMore: Boolean(customerError || (pagination && scope.nextPage() <= pagination.totalPages)) };
@@ -207,6 +219,13 @@ export function useInboxConversations(
   useEffect(() => {
     if (active) return startLoad();
   }, [active, startLoad]);
+
+  // Ambiguous/older deliveries cannot safely change arithmetic unread state.
+  // Batch them into authoritative reconciliation, outside React state updaters.
+  const reconcileVersion = visible.reconcileVersion;
+  useEffect(() => {
+    if (active && reconcileVersion > 0) return startLoad(true);
+  }, [active, reconcileVersion, startLoad]);
 
   const refresh = useCallback(() => {
     setState(previous => previous.context === context ? { ...previous, loadingMore: false, loadMoreError: null } : previous);
@@ -292,37 +311,36 @@ export function useInboxConversations(
     conversationId: string,
     preview: string,
     at: string,
-    unread = true,
+    unread: boolean | null = true,
     hasAttachment = false,
+    messageId?: string,
+    absoluteUnreadCount?: number,
   ) => {
-    update((current) => {
-      const next = current.conversations.map((item) =>
-        item.conversationId === conversationId
-          ? {
-              ...item,
-              lastMessagePreview: preview,
-              lastMessageHasAttachment: hasAttachment,
-              lastMessageAt: at,
-              isUnread: unread,
-              unreadMessageCount: unread
-                ? Math.max(1, (item.unreadMessageCount || 0) + 1)
-                : 0,
-            }
-          : item,
-      );
-      const conversations = [...next].sort(
-        (left, right) =>
-          conversationTimeValue(right.lastMessageAt ?? right.createdAt) -
-          conversationTimeValue(left.lastMessageAt ?? left.createdAt),
-      );
-      return { ...current, conversations, status: current.status === "empty" ? "ready" : current.status };
-    }, conversationId, item => {
-      // A fresh API snapshot may already contain this message; don't count it twice.
-      if (conversationTimeValue(item.lastMessageAt ?? item.createdAt) >= conversationTimeValue(at)) return item;
+    if (!context || !scope.isActive() || !isCurrentAuthenticatedAccount(context.account)) return;
+    // Undefined is the existing local-send path; incoming deliveries must carry identity.
+    if (messageId !== undefined && scope.deliveries.accept(conversationId, messageId) === "duplicate") return;
+    const identified = messageId === undefined || (typeof messageId === "string" && Boolean(messageId.trim()));
+    const count = Number.isSafeInteger(absoluteUnreadCount) && absoluteUnreadCount! >= 0
+      ? absoluteUnreadCount : undefined;
+    const patch = (item: ConversationSummary): ConversationSummary => {
+      if (!identified || conversationTimeValue(item.lastMessageAt ?? item.createdAt) >= conversationTimeValue(at)) return item;
+      const unreadMessageCount = unread === null ? item.unreadMessageCount : !unread ? 0
+        : count ?? Math.max(1, (item.unreadMessageCount || 0) + 1);
       return { ...item, lastMessagePreview: preview, lastMessageHasAttachment: hasAttachment, lastMessageAt: at,
-        isUnread: unread, unreadMessageCount: unread ? Math.max(1, (item.unreadMessageCount || 0) + 1) : 0 };
-    });
-  }, [update]);
+        isUnread: unreadMessageCount > 0, unreadMessageCount };
+    };
+    update((current) => {
+      const row = current.conversations.find(item => item.conversationId === conversationId);
+      // Unloaded conversations have no local row to increment. The independent
+      // aggregate already reconciles them; refetching page 1 cannot retrieve that row.
+      const ambiguous = !identified || Boolean(row && messageId !== undefined &&
+        conversationTimeValue(row.lastMessageAt ?? row.createdAt) >= conversationTimeValue(at));
+      return { ...current, conversations: orderConversations(current.conversations.map(item =>
+        item.conversationId === conversationId ? patch(item) : item)),
+        reconcileVersion: current.reconcileVersion + (ambiguous ? 1 : 0),
+        status: current.status === "empty" ? "ready" : current.status };
+    }, conversationId, patch);
+  }, [update, context, scope]);
 
   const ensureConversation = useCallback((row: ConversationSummary) => {
     if (!row.conversationId) return;

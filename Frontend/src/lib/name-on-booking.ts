@@ -1,7 +1,7 @@
 /** Max length accepted by the hourly-booking API for `nameOnBooking`. */
-export const NAME_ON_BOOKING_MAX = 100;
+const NAME_ON_BOOKING_MAX = 100;
 
-export type ParsedNameOnBooking = {
+type ParsedNameOnBooking = {
   displayName: string;
   eventTypeLabel?: string;
   phone?: string;

@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/i18n";
+import { contentInquiryTarget } from "@/lib/conversation-mapper";
+import { professionalOfferPath } from "@/lib/offer-links";
+import { OfferDetailsDialog } from "@/components/offers/ProfessionalOfferDetails";
+import { readAuthenticatedAccount, serverAuthenticatedAccount, subscribeAuthenticatedAccount } from "@/lib/authenticated-account";
 import type { MessageContextCard } from "@/types/messages";
 
 type ProductInquiryCardProps = {
   context: MessageContextCard;
   className?: string;
   /** Compact inline bubble card vs larger sidebar-style card. */
-  variant?: "inline" | "panel";
+  variant?: "inline" | "panel" | "compact";
+  historical?: boolean;
 };
 
 /** Pinned post/offer preview when a chat was started from an inquiry (Section 13.2 / Figma). */
@@ -16,34 +22,56 @@ export default function ProductInquiryCard({
   context,
   className = "",
   variant = "inline",
+  historical = false,
 }: ProductInquiryCardProps) {
   const t = useT();
+  const account = useSyncExternalStore(subscribeAuthenticatedAccount, readAuthenticatedAccount, serverAuthenticatedAccount);
+  const [opened, setOpened] = useState<{ account: typeof account; id: string } | null>(null);
   const title = context.contextTitle?.trim() || t("messages.inquiry.untitled");
   const text = context.contextText?.trim() || "";
   const imageUrl = context.contextImageUrl?.trim() || null;
-  const href = context.contextPostId
-    ? `/posts/${encodeURIComponent(context.contextPostId)}`
-    : context.contextOfferId
-      ? `/discover?offer=${encodeURIComponent(context.contextOfferId)}`
-      : null;
-  const isPost = Boolean(context.contextPostId);
-  const kindLabel = isPost
+  const target = contentInquiryTarget(context);
+  const href = target?.kind === "post" ? `/posts/${encodeURIComponent(target.id)}`
+    : target ? professionalOfferPath(target.id) : null;
+  const isPost = target?.kind === "post";
+  const contentLabel = isPost
     ? t("messages.linkedPost.badge")
-    : context.contextOfferId
+    : target?.kind === "offer"
       ? t("messages.inquiry.offer")
       : t("messages.inquiry.item");
+  const kindLabel = historical ? `${t("messages.inquiry.historical")} · ${contentLabel}` : contentLabel;
   const viewLabel = isPost
     ? t("messages.linkedPost.view")
     : t("messages.inquiry.viewItem");
   const unavailable = context.contextItemAvailable === false;
   const panel = variant === "panel";
 
-  const body = (
+  const body = variant === "compact" ? (
+    <article
+      className={`flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-[var(--wesal-border)] bg-white/80 p-2 ${className}`}
+      data-testid={historical ? "historical-inquiry-card" : "product-inquiry-card"}
+      data-post-id={context.contextPostId ?? undefined}
+      data-offer-id={context.contextOfferId ?? undefined}
+    >
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <p className="text-[0.65rem] font-bold text-[var(--wesal-maroon)]">{kindLabel}</p>
+        <p className="truncate text-xs leading-5 text-[var(--wesal-text)]">{text || title}</p>
+        {unavailable ? (
+          <p className="text-[0.65rem] text-[var(--wesal-muted)]">{t("messages.inquiry.unavailable")}</p>
+        ) : null}
+      </div>
+      {href && !unavailable ? <span className="shrink-0 text-[var(--wesal-maroon)]"><ArrowIcon /></span> : null}
+    </article>
+  ) : (
     <article
       className={`overflow-hidden rounded-2xl border border-[var(--wesal-border)] bg-[#f5f1ed] ${
         panel ? "shadow-[0_10px_24px_rgba(90,55,45,0.08)]" : ""
       } ${className}`}
-      data-testid="product-inquiry-card"
+      data-testid={historical ? "historical-inquiry-card" : "product-inquiry-card"}
       data-post-id={context.contextPostId ?? undefined}
       data-offer-id={context.contextOfferId ?? undefined}
     >
@@ -92,12 +120,17 @@ export default function ProductInquiryCard({
   if (!href || unavailable) return body;
 
   return (
-    <Link
+    <><Link
       href={href}
+      aria-label={historical ? kindLabel : variant === "compact" ? viewLabel : undefined}
       className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wesal-maroon)]"
+      onClick={event => {
+        if (target?.kind !== "offer" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); setOpened({ account, id: target.id });
+      }}
     >
       {body}
-    </Link>
+    </Link>{opened?.account === account && opened?.id === target?.id && target?.kind === "offer" ? <OfferDetailsDialog key={target.id} offerId={target.id} onClose={() => setOpened(null)} /> : null}</>
   );
 }
 

@@ -40,12 +40,11 @@ import {
   rejectAdminPhotographerRequest,
   requestChangesAdminPhotographerRequest,
 } from "@/services/admin-photographers";
-import {
-  fetchAdminPhotographerIdentityUrl,
-  fetchDemoCoordinatorGalleryFrame,
-  type AdminSecureDocument,
-} from "@/services/admin-documents";
 import type { AdminPhotographerRequestDetail } from "@/types/admin-photographers";
+import { PhotographerGalleryPanel } from "./detail/PhotographerGalleryPanel";
+import { PhotographerIdentityPanel } from "./detail/PhotographerIdentityPanel";
+import { IconImages } from "./detail/photographerDetailIcons";
+import { SectionTitle } from "./detail/SectionTitle";
 import "../coordinators/admin-coordinators.css";
 
 type AdminPhotographerRequestDetailViewProps = {
@@ -53,25 +52,6 @@ type AdminPhotographerRequestDetailViewProps = {
 };
 
 type ActionPanel = "reject" | "changes" | null;
-
-type GalleryItem = {
-  key: string;
-  available: boolean;
-  altKey: string;
-  load: () => Promise<AdminSecureDocument | null>;
-};
-
-function galleryItemsFor(detail: AdminPhotographerRequestDetail): GalleryItem[] {
-  if (detail.userId === DEMO_PHOTOGRAPHER_REQUEST_ID) {
-    return [1, 2, 3, 4, 5].map((index) => ({
-      key: `${detail.userId}-demo-${index}`,
-      available: true,
-      altKey: "admin.photographers.detail.galleryTitle",
-      load: () => fetchDemoCoordinatorGalleryFrame(index),
-    }));
-  }
-  return [];
-}
 
 function statusLabelKey(status: AdminPhotographerRequestDetail["approvalStatus"]): string {
   switch (status) {
@@ -701,17 +681,6 @@ function AcrInfoCard({
   );
 }
 
-function SectionTitle({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <h3 className="acr-card-title">
-      <span className="acr-card-title-icon" aria-hidden="true">
-        {icon}
-      </span>
-      {children}
-    </h3>
-  );
-}
-
 function InfoRow({
   label,
   value,
@@ -732,310 +701,6 @@ function InfoRow({
   );
 }
 
-function PhotographerGalleryPanel({ detail }: { detail: AdminPhotographerRequestDetail }) {
-  return <PhotographerGalleryPanelContent key={`${detail.userId}:${galleryItemsFor(detail).length}`} detail={detail} />;
-}
-
-function PhotographerGalleryPanelContent({ detail }: { detail: AdminPhotographerRequestDetail }) {
-  const t = useT();
-  const [items] = useState(() => galleryItemsFor(detail));
-  const [docs, setDocs] = useState<(AdminSecureDocument | null)[]>([]);
-  const [loading, setLoading] = useState(items.length > 0);
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const createdUrls: string[] = [];
-    const currentItems = items;
-    if (currentItems.length === 0) {
-      return () => {
-        cancelled = true;
-      };
-    }
-    void Promise.all(
-      currentItems.map(async (item) => {
-        if (!item.available) return null;
-        try {
-          const doc = await item.load();
-          if (doc?.url) createdUrls.push(doc.url);
-          return doc;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((next) => {
-      if (cancelled) {
-        createdUrls.forEach((url) => URL.revokeObjectURL(url));
-        return;
-      }
-      setDocs(next);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-      createdUrls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [items]);
-
-  const readyIndexes = docs
-    .map((doc, index) => (doc?.url ? index : -1))
-    .filter((index) => index >= 0);
-  const featuredIndex = readyIndexes[0] ?? -1;
-  const thumbIndexes = readyIndexes.slice(1);
-  const missing = items.length === 0 || items.every((item) => !item.available);
-  const photoCount = Math.max(readyIndexes.length, items.filter((item) => item.available).length);
-
-  return (
-    <section className="acr-card acr-gallery-card">
-      <SectionTitle icon={<IconImages />}>
-        {t("admin.photographers.detail.galleryCount", { count: String(photoCount || 0) })}
-      </SectionTitle>
-
-      {missing ? (
-        <p className="admin-coord-empty-hint">{t("admin.photographers.detail.docs.missing")}</p>
-      ) : loading ? (
-        <div className="admin-coord-mosaic admin-coord-mosaic--loading" aria-busy="true">
-          <div className="admin-coord-mosaic-featured animate-pulse" />
-          <div className="admin-coord-mosaic-thumbs">
-            <div className="admin-coord-mosaic-thumb animate-pulse" />
-            <div className="admin-coord-mosaic-thumb animate-pulse" />
-            <div className="admin-coord-mosaic-thumb animate-pulse" />
-            <div className="admin-coord-mosaic-thumb animate-pulse" />
-          </div>
-        </div>
-      ) : (
-        <div className="admin-coord-mosaic">
-          <button
-            type="button"
-            className="admin-coord-mosaic-featured"
-            disabled={featuredIndex < 0}
-            onClick={() => {
-              if (featuredIndex >= 0) setLightboxIndex(featuredIndex);
-            }}
-            data-testid="admin-photographer-gallery-featured"
-          >
-            {featuredIndex >= 0 && docs[featuredIndex] ? (
-              // eslint-disable-next-line @next/next/no-img-element -- authenticated blob
-              <img
-                src={docs[featuredIndex]!.url}
-                alt={t(items[featuredIndex]?.altKey ?? "admin.photographers.detail.galleryTitle")}
-              />
-            ) : (
-              <span className="admin-coord-mosaic-placeholder">—</span>
-            )}
-          </button>
-          <div className="admin-coord-mosaic-thumbs">
-            {[0, 1, 2, 3].map((slot) => {
-              const index = thumbIndexes[slot];
-              const doc = index !== undefined ? docs[index] : null;
-              const isOverflow = slot === 3 && thumbIndexes.length > 4;
-              return (
-                <button
-                  key={`thumb-${slot}`}
-                  type="button"
-                  className="admin-coord-mosaic-thumb"
-                  disabled={!doc}
-                  onClick={() => {
-                    if (index !== undefined) setLightboxIndex(index);
-                  }}
-                >
-                  {doc ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- authenticated blob
-                    <img src={doc.url} alt="" />
-                  ) : (
-                    <span className="admin-coord-mosaic-placeholder" />
-                  )}
-                  {isOverflow ? (
-                    <span className="admin-coord-mosaic-more">+{thumbIndexes.length - 3}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <button
-        type="button"
-        className="admin-coord-fullsize-btn"
-        disabled={featuredIndex < 0}
-        data-testid="admin-photographer-gallery-fullsize"
-        onClick={() => {
-          if (featuredIndex >= 0) setLightboxIndex(featuredIndex);
-        }}
-      >
-        {t("admin.photographers.detail.viewFullSize")}
-      </button>
-
-      {lightboxIndex !== null && docs[lightboxIndex] ? (
-        <DocumentLightbox
-          doc={docs[lightboxIndex]!}
-          alt={t(items[lightboxIndex]?.altKey ?? "admin.photographers.detail.galleryTitle")}
-          onClose={() => setLightboxIndex(null)}
-        />
-      ) : null}
-    </section>
-  );
-}
-
-function PhotographerIdentityPanel(props: { userId: string; available: boolean }) {
-  return <PhotographerIdentityPanelContent key={props.userId + ":" + props.available} {...props} />;
-}
-
-function PhotographerIdentityPanelContent({
-  userId,
-  available,
-}: {
-  userId: string;
-  available: boolean;
-}) {
-  const t = useT();
-  const [doc, setDoc] = useState<AdminSecureDocument | null>(null);
-  const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">(available ? "loading" : "idle");
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!available) return;
-    let cancelled = false;
-    let activeUrl: string | null = null;
-    void fetchAdminPhotographerIdentityUrl(userId)
-      .then((next) => {
-        if (cancelled) {
-          if (next?.url) URL.revokeObjectURL(next.url);
-          return;
-        }
-        if (!next?.url) {
-          setPhase("error");
-          return;
-        }
-        activeUrl = next.url;
-        setDoc(next);
-        setPhase("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setPhase("error");
-      });
-    return () => {
-      cancelled = true;
-      if (activeUrl) URL.revokeObjectURL(activeUrl);
-    };
-  }, [available, userId]);
-
-  return (
-    <section className="acr-card acr-identity-card" data-testid="admin-photographer-identity">
-      <div className="admin-coord-identity-head">
-        <SectionTitle icon={<IconIdCard />}>
-          {t("admin.photographers.detail.identityTitle")}
-        </SectionTitle>
-        <span className="admin-coord-sensitive-badge">
-          {t("admin.photographers.detail.identitySensitive")}
-        </span>
-      </div>
-
-      {!available ? (
-        <p className="admin-coord-empty-hint">{t("admin.photographers.detail.docs.missing")}</p>
-      ) : phase === "loading" ? (
-        <div className="admin-coord-identity-frame animate-pulse" aria-busy="true" />
-      ) : phase === "ready" && doc ? (
-        <button
-          type="button"
-          className="admin-coord-identity-frame"
-          onClick={() => setOpen(true)}
-          data-testid="admin-photographer-identity-preview"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- authenticated blob */}
-          <img
-            src={doc.url}
-            alt={t("admin.photographers.detail.docs.identityAlt")}
-            className="admin-coord-identity-img"
-          />
-          <span className="admin-coord-identity-lock" aria-hidden="true">
-            <IconLock />
-          </span>
-        </button>
-      ) : (
-        <p className="admin-coord-empty-hint" role="alert">
-          {t("admin.photographers.detail.docs.errors.loadFailed")}
-        </p>
-      )}
-
-      <p className="admin-coord-sensitive-hint">
-        {t("admin.photographers.detail.sensitiveHint")}
-      </p>
-
-      {open && doc ? (
-        <DocumentLightbox
-          doc={doc}
-          alt={t("admin.photographers.detail.docs.identityAlt")}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </section>
-  );
-}
-
-function DocumentLightbox({
-  doc,
-  alt,
-  onClose,
-}: {
-  doc: AdminSecureDocument;
-  alt: string;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const titleId = useId();
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  const isImage = doc.mimeType.startsWith("image/");
-
-  return (
-    <div className="admin-coord-lightbox" role="presentation">
-      <button
-        type="button"
-        className="admin-coord-lightbox-backdrop"
-        aria-label={t("common.close")}
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="admin-coord-lightbox-dialog"
-      >
-        <p id={titleId} className="sr-only">
-          {alt}
-        </p>
-        <div className="admin-coord-lightbox-body">
-          {isImage ? (
-            // eslint-disable-next-line @next/next/no-img-element -- authenticated blob
-            <img src={doc.url} alt={alt} />
-          ) : (
-            <iframe src={doc.url} title={alt} />
-          )}
-        </div>
-        <div className="admin-coord-lightbox-footer">
-          <button type="button" className="admin-coord-lightbox-close" onClick={onClose}>
-            {t("common.close")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function IconUser() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -1045,22 +710,6 @@ function IconUser() {
         stroke="currentColor"
         strokeWidth="1.4"
         strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function IconImages() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="5.5" cy="7" r="1" fill="currentColor" />
-      <path
-        d="M4 11.5 7 8.5l2 2 3-3.5 2 2.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
       />
     </svg>
   );
@@ -1198,30 +847,6 @@ function ActionIconEdit() {
         strokeLinejoin="round"
       />
       <path d="M9.5 3.5 11.8 5.8" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  );
-}
-
-function IconIdCard() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <rect x="1.5" y="3.5" width="13" height="9" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
-      <circle cx="5.5" cy="8" r="1.4" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M8.5 7h4M8.5 9.5h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconLock() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.7" />
-      <path
-        d="M8 10V7.5a4 4 0 0 1 8 0V10"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
     </svg>
   );
 }

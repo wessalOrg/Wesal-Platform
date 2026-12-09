@@ -10,7 +10,7 @@ import {
   type PhotographerSetupValues,
 } from "@/types/photographer-setup";
 
-export type PhotographerSetupErrorKey =
+type PhotographerSetupErrorKey =
   | "auth.photographer.setup.error.hasStudio"
   | "auth.photographer.setup.error.studioName"
   | "auth.photographer.setup.error.studioNameMax"
@@ -30,7 +30,7 @@ function isBlank(value: string | null | undefined): boolean {
   return !value || value.trim().length === 0;
 }
 
-export function validatePhotographerIdentityFile(
+function validatePhotographerIdentityFile(
   file: File | null,
 ): PhotographerSetupErrorKey | null {
   if (!file) return "auth.photographer.setup.error.identityDocument";

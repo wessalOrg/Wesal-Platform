@@ -24,7 +24,7 @@ import {
   type CoordinatorSetupValues,
 } from "@/types/coordinator-setup";
 
-export type CoordinatorSetupFormMode = "create" | "resubmit";
+type CoordinatorSetupFormMode = "create" | "resubmit";
 
 type CoordinatorSetupFormProps = {
   mode?: CoordinatorSetupFormMode;

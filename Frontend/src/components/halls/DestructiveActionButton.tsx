@@ -3,7 +3,7 @@
 import { useT } from "@/i18n";
 import "@/components/halls/hall-deletion.css";
 
-export type DestructiveActionButtonProps = {
+type DestructiveActionButtonProps = {
   hallId: string;
   busy?: boolean;
   disabled?: boolean;

@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type LockHallErrorKind =
+type LockHallErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

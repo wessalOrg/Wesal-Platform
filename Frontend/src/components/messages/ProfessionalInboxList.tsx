@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import MabroukFigure from "@/components/brand/MabroukFigure";
 import ConversationListItem from "@/components/messages/ConversationListItem";
 import { useT } from "@/i18n";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 import ConversationPagination, { type InboxPagination } from "@/components/messages/ConversationPagination";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
 import { formatUnreadCount } from "@/lib/unread-badge";
@@ -33,6 +34,7 @@ export default function ProfessionalInboxList({
   onRetry,
 }: ProfessionalInboxListProps) {
   const t = useT();
+  const { count: totalUnread, ready: unreadReady, error: unreadError } = useUnreadCount();
   const [filter, setFilter] = useState<InboxFilter>(focusAdmin ? "admin" : "customers");
   const [previousFocusAdmin, setPreviousFocusAdmin] = useState(focusAdmin);
   const [seenSelectedId, setSeenSelectedId] = useState(selectedId);
@@ -53,11 +55,7 @@ export default function ProfessionalInboxList({
     setSeenSelectedId(selectedId);
     if (selectedIsAdmin) setFilter("admin");
   }
-  const totalUnread = rows.reduce(
-    (sum, item) => sum + Math.max(item.unreadMessageCount || 0, item.isUnread ? 1 : 0),
-    0,
-  );
-  const totalUnreadLabel = formatUnreadCount(totalUnread);
+  const totalUnreadLabel = unreadReady ? formatUnreadCount(totalUnread) : unreadError ? "—" : "…";
   const visible = filter === "all" ? rows : filter === "admin" ? adminRows : customerRows;
 
   return (
@@ -68,7 +66,10 @@ export default function ProfessionalInboxList({
           <span
             className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#c62828] px-1.5 text-[0.7rem] font-bold text-white"
             data-testid="professional-chat-unread-total"
-            aria-label={t("messages.unreadCount", { count: totalUnread })}
+            aria-busy={!unreadReady && !unreadError}
+            aria-label={unreadReady ? t("messages.unreadTotal", { count: totalUnread })
+              : unreadError ?? t("messages.unreadLoading")}
+            title={unreadError ?? undefined}
           >
             {totalUnreadLabel}
           </span>

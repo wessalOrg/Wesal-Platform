@@ -36,7 +36,7 @@ type DragOrigin = {
   top: number;
 };
 
-export type DraggableFab = {
+type DraggableFab = {
   /** `undefined` until a position is set, so the default CSS corner stays authoritative. */
   style: CSSProperties | undefined;
   isDragging: boolean;

@@ -92,7 +92,7 @@ export type PlatformNotification = {
   params: Record<string, string>;
 };
 
-export function notificationFilterForType(
+function notificationFilterForType(
   type: PlatformNotificationType,
 ): Exclude<NotificationFilter, "all"> {
   switch (type) {

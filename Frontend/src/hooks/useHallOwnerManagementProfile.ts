@@ -11,7 +11,7 @@ import {
 } from "@/services/hall-owner-management";
 import type { ProfileFieldErrors, UpdateProfileInput, UserProfile } from "@/types/profile";
 
-export type HallOwnerProfileLoadStatus = "idle" | "loading" | "ready" | "error";
+type HallOwnerProfileLoadStatus = "idle" | "loading" | "ready" | "error";
 
 function publishIdentity(
   profile: UserProfile,
@@ -100,8 +100,9 @@ export function useHallOwnerManagementProfile() {
   }, [applyIdentity]);
 
   useEffect(() => {
-    if (!ready || authenticated || isHallOwner) return;
-    generationRef.current += 1;
+    if (!ready || !authenticated || !isHallOwner) {
+      generationRef.current += 1;
+    }
   }, [ready, authenticated, isHallOwner]);
 
   useEffect(() => {

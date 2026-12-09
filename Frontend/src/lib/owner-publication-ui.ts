@@ -1,4 +1,4 @@
-export type PublicationVisualState =
+type PublicationVisualState =
   | "publishable"
   | "publishing"
   | "published"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { useAdminOwnerThread } from "@/hooks/useAdminOwnerThread";
@@ -16,7 +16,6 @@ import { fetchAdminSubscriptionOverview } from "@/services/admin-halls";
 import {
   conversationErrorMessage,
   fetchInboxConversations,
-  markConversationAsRead,
 } from "@/services/conversations";
 import type {
   AdminMessageFilter,
@@ -24,6 +23,8 @@ import type {
 } from "@/types/admin-messages";
 import type { AdminSubscriptionOwnerGroup } from "@/types/admin-halls";
 import type { ConversationSummary, InboxStatus } from "@/types/messages";
+import { isCurrentAuthenticatedAccount, readAuthenticatedAccount, serverAuthenticatedAccount, subscribeAuthenticatedAccount } from "@/lib/authenticated-account";
+import { subscribeConversationRead } from "@/lib/conversation-viewing";
 
 function readFocusConversation(searchParams: URLSearchParams): {
   conversationId: string | null;
@@ -41,6 +42,7 @@ export function useAdminMessages() {
   const focus = readFocusConversation(searchParams);
   const { ready, authenticated, sessionKey, displayName, userId } = useAccountAccess();
   const ownerKey = ready && authenticated ? sessionKey : null;
+  const readAccount = useSyncExternalStore(subscribeAuthenticatedAccount, readAuthenticatedAccount, serverAuthenticatedAccount);
   const currentUserId = userId || getCurrentUserId();
   const senderName = displayName?.trim() || t("admin.role");
 
@@ -52,11 +54,18 @@ export function useAdminMessages() {
   const [filter, setFilter] = useState<AdminMessageFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [manualSelectedId, setManualSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraftState] = useState({ value: "", revision: 0 });
+  const setDraft = useCallback((value: string) => {
+    setDraftState(current => ({ value, revision: current.revision + 1 }));
+  }, []);
+  const sendSequence = useRef(0);
+  const previewSequence = useRef(0);
   const [seenOwnerKey, setSeenOwnerKey] = useState<string | null>(ownerKey);
+  const [seenAccount, setSeenAccount] = useState(readAccount);
   const [seenFocusId, setSeenFocusId] = useState<string | null>(focus.conversationId);
 
-  if (ownerKey !== seenOwnerKey) {
+  if (ownerKey !== seenOwnerKey || readAccount !== seenAccount) {
+    setSeenAccount(readAccount);
     setSeenOwnerKey(ownerKey);
     setInboxStatus(ownerKey ? "loading" : "idle");
     setInboxError(null);
@@ -74,16 +83,17 @@ export function useAdminMessages() {
   }
 
   useEffect(() => {
-    if (!ownerKey) return;
+    if (!ownerKey || !isCurrentAuthenticatedAccount(readAccount)) return;
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void (async () => {
+        if (cancelled || !isCurrentAuthenticatedAccount(readAccount)) return;
         const [inboxResult, groupsResult] = await Promise.allSettled([
           fetchInboxConversations(),
           fetchAdminSubscriptionOverview(),
         ]);
-        if (cancelled) return;
+        if (cancelled || !isCurrentAuthenticatedAccount(readAccount)) return;
 
         if (inboxResult.status === "fulfilled") {
           setConversations(inboxResult.value);
@@ -116,7 +126,7 @@ export function useAdminMessages() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [ownerKey, retryTick]);
+  }, [ownerKey, readAccount, retryTick]);
 
   const items = useMemo(
     () =>
@@ -175,53 +185,55 @@ export function useAdminMessages() {
     return null;
   }, [focus.conversationId, focus.peerName, items, selectedId, t]);
 
+  const targetHallId = selectedItem?.hallId;
+  const targetHallName = selectedItem?.hallName;
+  const targetOwnerName = selectedItem?.ownerName;
+  const targetConversationId = selectedItem?.conversationId;
   const threadTarget = useMemo(() => {
-    if (!selectedItem) return null;
+    if (targetHallId === undefined || targetHallName === undefined) return null;
     return {
-      hallId: selectedItem.hallId,
-      hallName: selectedItem.hallName,
-      ownerName: selectedItem.ownerName || null,
-      conversationId: selectedItem.conversationId,
+      hallId: targetHallId,
+      hallName: targetHallName,
+      ownerName: targetOwnerName || null,
+      conversationId: targetConversationId,
     };
-  }, [selectedItem]);
+  }, [targetConversationId, targetHallId, targetHallName, targetOwnerName]);
 
   const threadState = useAdminOwnerThread(threadTarget, ownerKey);
 
-  useEffect(() => {
-    const conversationId = threadState.conversationId ?? selectedItem?.conversationId;
-    if (!conversationId || !ownerKey) return;
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        await markConversationAsRead(conversationId);
-        if (cancelled) return;
-        await refreshUnreadCount();
-      } catch {
-        /* mark-as-read is best-effort; unread poller remains source of truth */
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [threadState.conversationId, selectedItem?.conversationId, ownerKey, selectedId]);
+  useEffect(() => subscribeConversationRead((account, conversationId) => {
+    if (account !== readAccount) return;
+    setConversations(current => current.some(item => item.conversationId === conversationId && (item.isUnread || item.unreadMessageCount > 0))
+      ? current.map(item => item.conversationId === conversationId ? { ...item, isUnread: false, unreadMessageCount: 0 } : item)
+      : current);
+  }), [readAccount]);
 
   const selectItem = useCallback((item: AdminMessageItem | null) => {
+    if (!isCurrentAuthenticatedAccount(readAccount)) return;
     setManualSelectedId(item?.id ?? null);
     setDraft("");
-  }, []);
+  }, [readAccount, setDraft]);
 
   const sendMessage = useCallback(
     async (text: string) => {
+      if (!isCurrentAuthenticatedAccount(readAccount)) return false;
+      const isCurrentThread = threadState.captureContext();
+      const sequence = ++sendSequence.current;
+      const at = new Date().toISOString();
+      const draftRevision = draft.revision;
       const ok = await threadState.send(text, currentUserId, senderName);
+      if (!isCurrentAuthenticatedAccount(readAccount) || !isCurrentThread()) return false;
       if (ok) {
-        setDraft("");
+        setDraftState(current => isCurrentThread() && current.revision === draftRevision && current.value.trim() === text.trim()
+          ? { value: "", revision: current.revision + 1 } : current);
         const preview = text.trim();
-        const at = new Date().toISOString();
+        // Date timestamps can tie; request order must still win over ack order.
+        const updatePreview = sequence > previewSequence.current;
+        if (updatePreview) previewSequence.current = sequence;
         const conversationId = threadState.conversationId;
-        if (conversationId) {
+        if (conversationId && updatePreview) {
           setConversations((current) => {
+            if (!isCurrentAuthenticatedAccount(readAccount) || !isCurrentThread() || sequence !== previewSequence.current) return current;
             const existing = current.find((row) => row.conversationId === conversationId);
             if (!existing) {
               if (!selectedItem) return current;
@@ -245,7 +257,7 @@ export function useAdminMessages() {
             }
             return current
               .map((row) =>
-                row.conversationId === conversationId
+                row.conversationId === conversationId && Date.parse(row.lastMessageAt ?? row.createdAt) <= Date.parse(at)
                   ? { ...row, lastMessagePreview: preview, lastMessageAt: at }
                   : row,
               )
@@ -256,11 +268,11 @@ export function useAdminMessages() {
               );
           });
         }
-        void refreshUnreadCount();
+        void refreshUnreadCount(readAccount);
       }
       return ok;
     },
-    [threadState, currentUserId, senderName, selectedItem],
+    [threadState, currentUserId, senderName, selectedItem, readAccount, draft.revision],
   );
 
   const listStatus: InboxStatus =
@@ -289,6 +301,7 @@ export function useAdminMessages() {
     inboxError,
     emptyReason,
     retryInbox: () => {
+      if (!isCurrentAuthenticatedAccount(readAccount)) return;
       setInboxStatus("loading");
       setInboxError(null);
       setRetryTick((n) => n + 1);
@@ -300,11 +313,13 @@ export function useAdminMessages() {
     thread: threadState.thread,
     threadError: threadState.errorKey ? t(threadState.errorKey) : null,
     deliveryPending: threadState.deliveryPending,
+    sending: threadState.sending,
     retryThread: threadState.retry,
     retrySend: (messageId: string) => {
+      if (!isCurrentAuthenticatedAccount(readAccount)) return;
       void threadState.retrySend(messageId, currentUserId, senderName);
     },
-    draft,
+    draft: draft.value,
     setDraft,
     sendMessage,
   };

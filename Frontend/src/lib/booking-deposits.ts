@@ -6,15 +6,15 @@ const EASTERN_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const WESTERN_DIGITS = "0123456789";
 
 /** True when the string contains Eastern Arabic (٠-٩) digits. */
-export function usesEasternArabicDigits(value: string): boolean {
+function usesEasternArabicDigits(value: string): boolean {
   return /[٠-٩]/.test(value);
 }
 
-export function toWesternDigits(value: string): string {
+function toWesternDigits(value: string): string {
   return value.replace(/[٠-٩]/g, (digit) => WESTERN_DIGITS[EASTERN_DIGITS.indexOf(digit)] ?? digit);
 }
 
-export function toEasternArabicDigits(value: string): string {
+function toEasternArabicDigits(value: string): string {
   return value.replace(/[0-9]/g, (digit) => EASTERN_DIGITS[Number(digit)] ?? digit);
 }
 

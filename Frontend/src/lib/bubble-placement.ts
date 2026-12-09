@@ -9,9 +9,9 @@ export type Rect = { left: number; top: number; width: number; height: number };
 export type Size = { width: number; height: number };
 
 /** Which face of the anchor the bubble sits on; drives the tail's edge. */
-export type BubbleSide = "left" | "right" | "above" | "below";
+type BubbleSide = "left" | "right" | "above" | "below";
 
-export type BubblePlacement = {
+type BubblePlacement = {
   left: number;
   top: number;
   side: BubbleSide;
@@ -19,7 +19,7 @@ export type BubblePlacement = {
   tailOffset: number;
 };
 
-export type PlaceBubbleInput = {
+type PlaceBubbleInput = {
   anchor: Rect;
   bubble: Size;
   viewport: Size;

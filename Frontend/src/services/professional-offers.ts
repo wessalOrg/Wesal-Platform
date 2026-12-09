@@ -1,20 +1,14 @@
 import api from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { resolveOfferMediaUrl } from "@/lib/offer-format";
-import {
-  mapProfessionalProfileContentItem,
-  mapProfessionalProfileContentPage,
-} from "@/lib/professional-profile-mapper";
+import { mapProfessionalProfileContentPage } from "@/lib/professional-profile-mapper";
 import type {
   CreateProfessionalOfferInput,
   PagedOffers,
   ProfessionalOffer,
   UpdateProfessionalOfferInput,
 } from "@/types/offers";
-import type {
-  ProfessionalProfileContentItem,
-  ProfessionalProfileContentPage,
-} from "@/types/professional-profile";
+import type { ProfessionalProfileContentPage } from "@/types/professional-profile";
 
 export const PROFESSIONAL_OFFERS_PATH = "/offers";
 
@@ -309,11 +303,12 @@ export async function fetchProfileProfessionalOffers(
 /** GET /offers/{offerId} — typed for offers manage/edit (§10). */
 export async function fetchProfessionalOffer(
   offerId: string,
+  signal?: AbortSignal,
 ): Promise<ProfessionalOffer> {
   try {
     const { data } = await api.get<ApiOffer>(
       `${PROFESSIONAL_OFFERS_PATH}/${encodeURIComponent(offerId)}`,
-      { timeout: 15000 },
+      { timeout: 15000, signal },
     );
     const mapped = mapProfessionalOffer(data);
     if (!mapped) throw new ApiError("offers.errors.notFound", 404);
@@ -325,17 +320,4 @@ export async function fetchProfessionalOffer(
       0,
     );
   }
-}
-
-/** GET /offers/{offerId} — teammate dashboard content-item shape. */
-export async function fetchProfessionalOfferContentItem(
-  offerId: string,
-): Promise<ProfessionalProfileContentItem> {
-  const { data } = await api.get<unknown>(
-    `/offers/${encodeURIComponent(offerId)}`,
-    { timeout: 10000 },
-  );
-  const mapped = mapProfessionalProfileContentItem(data, "offer");
-  if (!mapped) throw new ApiError("professionals.offers.errors.loadFailed", 0);
-  return mapped;
 }

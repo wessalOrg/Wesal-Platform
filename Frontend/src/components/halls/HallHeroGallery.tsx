@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import HallImage, { HALL_IMAGE_PLACEHOLDER } from "@/components/halls/HallImage";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { containDialogTab, isUsableDialogFocusTarget } from "@/lib/dialog-focus";
 
 type HallHeroGalleryProps = {
   images: string[];
@@ -20,6 +21,8 @@ export default function HallHeroGallery({
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const lightboxTitleId = useId();
   const [prevImages, setPrevImages] = useState(images);
   if (prevImages !== images) {
@@ -27,7 +30,11 @@ export default function HallHeroGallery({
     setActiveIndex(0);
   }
 
-  const openLightbox = (index: number) => setLightboxIndex(index);
+  const openLightbox = (index: number) => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setLightboxIndex(index);
+  };
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
 
   const showPrev = useCallback(() => {
@@ -52,17 +59,24 @@ export default function HallHeroGallery({
 
   useEffect(() => {
     if (lightboxIndex == null) return;
+    const opener = openerRef.current;
     lockBodyScroll();
-    closeButtonRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeLightbox();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLightbox();
+      }
       if (event.key === "ArrowLeft") lightboxNext();
       if (event.key === "ArrowRight") lightboxPrev();
     };
     document.addEventListener("keydown", onKey);
+    queueMicrotask(() => closeButtonRef.current?.focus({ preventScroll: true }));
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockBodyScroll();
+      if (opener && isUsableDialogFocusTarget(opener)) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [lightboxIndex, lightboxNext, lightboxPrev, closeLightbox]);
 
@@ -158,10 +172,13 @@ export default function HallHeroGallery({
               onClick={closeLightbox}
             />
             <div
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby={lightboxTitleId}
+              tabIndex={-1}
               className="hall-lightbox-panel relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[var(--wesal-pink)] shadow-[0_24px_60px_rgba(40,25,20,0.35)]"
+              onKeyDown={(event) => containDialogTab(event, event.currentTarget)}
             >
               <p id={lightboxTitleId} className="sr-only">
                 {t("halls.gallery.openFull", { name: hallName })} —{" "}
@@ -189,6 +206,7 @@ export default function HallHeroGallery({
                   onClick={closeLightbox}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--wesal-pink-soft)] text-lg text-[var(--wesal-maroon)]"
                   aria-label={t("common.close")}
+                  data-testid="hall-gallery-lightbox-close"
                 >
                   ✕
                 </button>

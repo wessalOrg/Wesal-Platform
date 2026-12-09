@@ -9,7 +9,7 @@ import {
 const AUTH_STORAGE_KEY = "wesal_auth";
 export const AUTH_CHANGE_EVENT = "wesal-auth-change";
 
-export type StoredUser = {
+type StoredUser = {
   id: string;
   name?: string;
   email?: string;
@@ -18,7 +18,7 @@ export type StoredUser = {
   accountType?: string;
 };
 
-export type StoredAuth = {
+type StoredAuth = {
   token: string;
   user: StoredUser;
 };
@@ -134,7 +134,7 @@ export function saveBookingHallContext(hallId: string): void {
   );
 }
 
-export function getBookingHallContext(): { hallId: string; returnPath: string } | null {
+function getBookingHallContext(): { hallId: string; returnPath: string } | null {
   if (typeof window === "undefined") return null;
 
   const hallId = window.sessionStorage.getItem(BOOKING_HALL_KEY);

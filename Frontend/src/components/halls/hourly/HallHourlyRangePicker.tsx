@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import AnchoredPanel from "@/components/ui/AnchoredPanel";
+import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useT } from "@/i18n";
 import { toHoursAfterFrom } from "@/lib/hourly-slots";
 
@@ -30,9 +31,10 @@ function hourPeriod(value: string): "am" | "pm" | "night" | null {
   return hour < 12 ? "am" : "pm";
 }
 
-function periodMark(period: "am" | "pm" | "night"): string {
-  if (period === "pm") return "م";
-  return "ص";
+function periodMark(period: "am" | "pm" | "night", lang: "ar" | "en"): string {
+  if (period === "night") return "";
+  if (lang === "en") return period === "pm" ? "PM" : "AM";
+  return period === "pm" ? "م" : "ص";
 }
 
 type HourMenuProps = {
@@ -45,6 +47,7 @@ type HourMenuProps = {
 };
 
 function HourMenu({ testId, value, hours, placeholder, disabled = false, onChange }: HourMenuProps) {
+  const lang = useUiLang();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -88,7 +91,7 @@ function HourMenu({ testId, value, hours, placeholder, disabled = false, onChang
           <span>{value ? hourClockLabel(value) : placeholder}</span>
           {selectedPeriod ? (
             <span className="text-[0.7rem] font-bold text-[var(--wesal-maroon)]">
-              {periodMark(selectedPeriod)}
+              {periodMark(selectedPeriod, lang)}
             </span>
           ) : null}
         </span>
@@ -140,7 +143,7 @@ function HourMenu({ testId, value, hours, placeholder, disabled = false, onChang
                     <span>{hourClockLabel(hour)}</span>
                     {period ? (
                       <span className={selected ? "text-[0.7rem] text-white/80" : "text-[0.7rem] text-[var(--wesal-maroon)]"}>
-                        {periodMark(period)}
+                        {periodMark(period, lang)}
                       </span>
                     ) : null}
                   </button>

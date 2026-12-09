@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local Node sampling helpers (CommonJS require).
+    "scripts/**",
   ]),
 ]);
 

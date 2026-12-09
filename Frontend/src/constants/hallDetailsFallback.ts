@@ -196,7 +196,7 @@ export const DEMO_HALL_REVIEWS: HallReview[] = [
 ];
 
 /** Modal/catalog hall details when GET /halls/:id is unavailable. */
-export const HALL_MODAL_DETAILS_FALLBACK: HallDetails[] =
+const HALL_MODAL_DETAILS_FALLBACK: HallDetails[] =
   FEATURED_HALLS_FALLBACK.map((hall, index) => {
     const extras = FEATURED_HALLS_FALLBACK.filter((_, i) => i !== index).slice(
       0,

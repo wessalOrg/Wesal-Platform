@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import AnchoredPanel from "@/components/ui/AnchoredPanel";
 
-export type WesalSelectOption = {
+type WesalSelectOption = {
   value: string;
   label: string;
 };

@@ -2,7 +2,7 @@ import { bookingPeriodI18nKey } from "@/lib/booking-rejection-message";
 import { formatHourlyRange, normalizeTimeOnly } from "@/lib/hourly-slots";
 import { bookedHourRanges } from "@/lib/owner-bookings-calendar";
 
-export function formatSlotStartsLabel(slotStarts: string[] | undefined, locale: string): string[] {
+function formatSlotStartsLabel(slotStarts: string[] | undefined, locale: string): string[] {
   if (!slotStarts?.length) return [];
   return bookedHourRanges(slotStarts).map(({ start, end }) => formatHourlyRange(start, end, locale));
 }

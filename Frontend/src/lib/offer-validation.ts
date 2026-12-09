@@ -2,12 +2,11 @@
 export const OFFER_CONTENT_MAX = 2000;
 export const OFFER_MAX_MONEY = 9_999_999_999.99;
 export const OFFER_IMAGES_MAX = 10;
-export const OFFER_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const OFFER_IMAGE_ACCEPT =
   "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
-export type OfferMoneyIssue = "required" | "invalid" | "nonPositive" | "tooLarge" | "decimals";
-export type OfferDateIssue = "required" | "invalid" | "endBeforeStart" | "endNotFuture";
+type OfferMoneyIssue = "required" | "invalid" | "nonPositive" | "tooLarge" | "decimals";
+type OfferDateIssue = "required" | "invalid" | "endBeforeStart" | "endNotFuture";
 
 export function parseOfferMoney(
   raw: string,

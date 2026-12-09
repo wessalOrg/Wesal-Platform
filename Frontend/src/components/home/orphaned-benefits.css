@@ -1,0 +1,86 @@
+/* Benefits section animations (legacy home section). Not in global bundle.
+ * Import from the marketing component when that section is wired.
+ * Ripgrep 2026-12-05: zero TSX references to benefit-card / benefits-heading / benefit-icon.
+ */
+
+/* Scroll-reveal coordination (pair with .reveal / .is-visible on the section wrapper) */
+.reveal:not(.is-visible) .benefit-card,
+.reveal:not(.is-visible) .benefits-heading {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+.benefits-heading {
+  font-weight: 700 !important;
+  -webkit-text-stroke: 0.55px currentColor;
+  paint-order: stroke fill;
+}
+
+@keyframes benefits-heading-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes benefit-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.benefits-heading {
+  animation: benefits-heading-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.benefit-card {
+  animation: benefit-card-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  border-radius: 1rem;
+  padding: 0.75rem 0.5rem;
+  transition:
+    transform 0.28s ease,
+    background-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.benefit-card:hover {
+  transform: translateY(-6px);
+  background: rgba(245, 232, 228, 0.45);
+  box-shadow: 0 14px 28px rgba(90, 55, 45, 0.08);
+}
+
+.benefit-icon {
+  transition:
+    transform 0.28s ease,
+    background-color 0.28s ease,
+    color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.benefit-card:hover .benefit-icon {
+  transform: scale(1.08);
+  background: var(--wesal-maroon);
+  color: #fff;
+  box-shadow: 0 10px 20px rgba(193, 123, 127, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benefits-heading,
+  .benefit-card {
+    animation: none !important;
+    transform: none;
+  }
+
+  .benefit-card:hover {
+    transform: none;
+  }
+}

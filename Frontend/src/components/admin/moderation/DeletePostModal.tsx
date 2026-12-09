@@ -47,7 +47,7 @@ export default function DeletePostModal({
   useEffect(() => {
     if (!open) return;
     lockBodyScroll();
-    window.setTimeout(() => textareaRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => textareaRef.current?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -75,6 +75,7 @@ export default function DeletePostModal({
 
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
     };

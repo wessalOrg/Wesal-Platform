@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GoldStar } from "@/components/ui/GoldStar";
@@ -20,7 +20,6 @@ import {
   localizeTag,
 } from "@/lib/localize-hall-display";
 import {
-  hydrateSavedHallsFromServer,
   isHallSaved,
   subscribeSavedHalls,
   toggleSavedHall,
@@ -53,10 +52,6 @@ export default function CatalogHallCard({
     () => isHallSaved(hall.id),
     () => false,
   );
-
-  useEffect(() => {
-    void hydrateSavedHallsFromServer();
-  }, []);
 
   const openPopupOrDetails = () => {
     if (onOpen) {
@@ -294,7 +289,7 @@ function catalogBookHref(hallId: string, permissions: HallActionPermissions) {
   return null;
 }
 
-export function isHallOpen(hall: FeaturedHall) {
+function isHallOpen(hall: FeaturedHall) {
   const days = hall.availabilityDays ?? [];
   if (days.length > 0) {
     return days.some((day) =>

@@ -22,7 +22,7 @@ function isHallRegion(value: string): value is HallRegion {
   return REGION_OPTIONS.some((option) => option.id === value);
 }
 
-export function parseHallFilters(params: URLSearchParams): HallLocationFilters {
+function parseHallFilters(params: URLSearchParams): HallLocationFilters {
   const region = params.get("region") ?? "all";
   return {
     region: isHallRegion(region) ? region : "all",

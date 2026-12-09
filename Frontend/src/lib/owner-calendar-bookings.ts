@@ -6,7 +6,7 @@ import type { HallBookingNotification } from "@/types/hall-notifications";
 import type { OwnerBookingsCalendarDay } from "@/types/owner-bookings-calendar";
 import type { OwnerManualBooking } from "@/types/owner-manual-booking";
 
-export type OwnerCalendarBookingStatusKind = "confirmed" | "deposit" | "pending";
+type OwnerCalendarBookingStatusKind = "confirmed" | "deposit" | "pending";
 
 export type OwnerCalendarBookingCardModel = {
   id: string;

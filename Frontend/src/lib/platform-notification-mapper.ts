@@ -6,6 +6,8 @@ import {
 import { SEEKER_BOOKINGS_PATH, conversationMessagePath } from "@/constants/seekerDashboardNav";
 import { ownerBookingsPath } from "@/lib/hall-owner-query-keys";
 import { eventRequestConversationId, isEventRequestNotification } from "@/lib/event-request-notification";
+import { isAdminRole, isHallOwnerRole } from "@/lib/account-role";
+import type { WesalRole } from "@/types/session";
 import type {
   NotificationAudience,
   PlatformNotification,
@@ -19,7 +21,7 @@ function professionalAdminConversationUrl(conversationId: string | null): string
   return professionalAdminMessagesPath(conversationId);
 }
 
-export type ServerNotificationKindMapping = {
+type ServerNotificationKindMapping = {
   type: PlatformNotificationType;
   audience: NotificationAudience;
   tone: PlatformNotificationTone;
@@ -47,7 +49,7 @@ function messagesPath(id: string | null): string {
  * Engagement counters (save/share/view) are intentionally absent — those belong on the
  * statistics dashboard only (Section 14 / 16).
  */
-export const SERVER_NOTIFICATION_KIND_MAP: Record<string, ServerNotificationKindMapping> = {
+const SERVER_NOTIFICATION_KIND_MAP: Record<string, ServerNotificationKindMapping> = {
   EVENT_REQUEST_HALL: { type: "event_request_hall", audience: "owner", tone: "info", target: "conversation" },
   EVENT_REQUEST_DECORATION_GIFTS: { type: "event_request_decoration_gifts", audience: "seeker", tone: "info", target: "conversation" },
   EVENT_REQUEST_PHOTOGRAPHY: { type: "event_request_photography", audience: "seeker", tone: "info", target: "conversation" },
@@ -347,7 +349,7 @@ const ACTION_TARGET_METADATA: Record<
   Offer: "offer",
 };
 
-export type ServerNotificationInput = {
+type ServerNotificationInput = {
   /** Structured event-request fields are included only in the durable REST DTO. */
   payloadJson?: unknown;
   kind?: string | null;
@@ -364,7 +366,7 @@ export type ServerNotificationInput = {
   messageCount?: number | null;
 };
 
-export type MappedServerNotification = {
+type MappedServerNotification = {
   type: PlatformNotificationType;
   audience: NotificationAudience;
   tone: PlatformNotificationTone;
@@ -378,6 +380,7 @@ export type MappedServerNotification = {
 /** Returns null for kinds the frontend deliberately does not surface, or empty content. */
 export function mapServerNotification(
   input: ServerNotificationInput,
+  recipientRole?: WesalRole | null,
 ): MappedServerNotification | null {
   if (!input || typeof input !== "object") return null;
   const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -386,6 +389,10 @@ export function mapServerNotification(
   const title = text(input.title);
   const body = text(input.body);
   if (!mapping || (!title && !body)) return null;
+  // NewMessage is recipient-neutral. Other kinds retain their explicit audience.
+  const audience = kind === "NewMessage" && recipientRole
+    ? isAdminRole(recipientRole) ? "admin" : isHallOwnerRole(recipientRole) ? "owner" : mapping.audience
+    : mapping.audience;
 
   const eventRequest = isEventRequestNotification(mapping.type);
   const conversationId = eventRequest
@@ -439,7 +446,7 @@ export function mapServerNotification(
 
   return {
     type: mapping.type,
-    audience: mapping.audience,
+    audience,
     tone: mapping.tone,
     title: richTitle,
     body: richBody,
@@ -450,23 +457,11 @@ export function mapServerNotification(
 }
 
 /**
- * Stable identity for de-duplication across the realtime push and the durable REST inbox:
- * two entries describing the same event share the same type, audience and target ids.
+ * Only a notification ID establishes notification identity. Entity references,
+ * message IDs and notification grouping are not interchangeable with this ID.
  */
 export function platformNotificationDedupeKey(item: {
-  type: PlatformNotification["type"];
-  audience: PlatformNotification["audience"];
-  metadata: PlatformNotificationMetadata;
+  id: PlatformNotification["id"];
 }): string {
-  const metadata = item.metadata ?? {};
-  return [
-    item.type,
-    item.audience,
-    metadata.hall_id ?? "",
-    metadata.booking_id ?? "",
-    metadata.conversation_id ?? "",
-    metadata.post_id ?? "",
-    metadata.offer_id ?? "",
-    metadata.server_kind ?? "",
-  ].join("|");
+  return item.id;
 }

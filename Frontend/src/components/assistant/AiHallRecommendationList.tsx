@@ -15,7 +15,7 @@ type AiHallRecommendationListProps = {
   criteria?: AiExtractedCriteria | null;
 };
 
-export function hasRecommendationSurface(
+function hasRecommendationSurface(
   halls: AiRecommendedHall[],
   status: RecommendationStatus | null,
 ): boolean {

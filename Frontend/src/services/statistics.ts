@@ -2,7 +2,7 @@ import api from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import type { OwnerStatistics, PostStatisticsItem } from "@/types/statistics";
 
-export const STATISTICS_PATH = "/statistics";
+const STATISTICS_PATH = "/statistics";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -39,7 +39,7 @@ function mapPostItem(raw: unknown): PostStatisticsItem | null {
   };
 }
 
-export function mapOwnerStatistics(raw: unknown): OwnerStatistics {
+function mapOwnerStatistics(raw: unknown): OwnerStatistics {
   const dto = asRecord(raw) ?? {};
   const list = dto.posts ?? dto.Posts;
   const posts = Array.isArray(list)

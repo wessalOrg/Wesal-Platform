@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type RejectHallErrorKind =
+type RejectHallErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

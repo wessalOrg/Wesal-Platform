@@ -10,6 +10,8 @@ import { useMessageAttachment } from "@/hooks/useMessageAttachment";
 import { useChatAttachmentPreview } from "@/hooks/useChatAttachmentPreview";
 import { useSubscriptionExpiryWarningMessage } from "@/hooks/useSubscriptionExpiryWarningMessage";
 import { useT } from "@/i18n";
+import ProductInquiryCard from "@/components/offers/ProductInquiryCard";
+import { messageContextCard } from "@/lib/conversation-mapper";
 import { isChatImageUrl, paymentReceiptNoticeCaption, safeMessageText } from "@/lib/chat-image-message";
 import { formatRelativeTime } from "@/lib/relative-time";
 import type { ThreadMessage } from "@/types/messages";
@@ -103,6 +105,7 @@ function ThreadBubble({
   const t = useT();
   const pending = message.delivery === "pending";
   const failed = message.delivery === "failed";
+  const historicalContext = messageContextCard(message);
 
   return (
     <article
@@ -129,6 +132,7 @@ function ThreadBubble({
                 : "overflow-hidden rounded-2xl rounded-es-md border border-[var(--wesal-border)] bg-white px-3.5 py-2.5 text-[0.82rem] leading-6 break-words whitespace-pre-wrap [overflow-wrap:anywhere] text-[var(--wesal-text)]"
           }
         >
+          {historicalContext ? <ProductInquiryCard context={historicalContext} variant="compact" historical /> : null}
           <ThreadBubbleBody message={message} conversationId={conversationId} />
         </div>
         {pending ? (

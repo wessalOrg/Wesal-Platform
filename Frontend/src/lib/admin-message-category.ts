@@ -2,7 +2,7 @@ import { isSubscriptionExpiryWarningContent } from "@/lib/subscription-expiry-wa
 import type { AdminMessageCategory } from "@/types/admin-messages";
 
 /** Backend system sender used for subscription / lock notices. */
-export const ADMIN_SYSTEM_SENDER_USER_ID = "system";
+const ADMIN_SYSTEM_SENDER_USER_ID = "system";
 
 /**
  * Ended-cycle lock notice from SubscriptionExpiryLockService

@@ -9,23 +9,6 @@ export const DISCOVER_FILTERS: DiscoverFilter[] = [
   "Offers",
 ];
 
-export function normalizeDiscoverFilter(value: string | null | undefined): DiscoverFilter {
-  const raw = (value ?? "All").trim();
-  if (raw === "Coordinators" || raw === "Event Coordinators") {
-    return "EventCoordinators";
-  }
-  if (
-    raw === "All" ||
-    raw === "Halls" ||
-    raw === "EventCoordinators" ||
-    raw === "Photographers" ||
-    raw === "Offers"
-  ) {
-    return raw;
-  }
-  return "All";
-}
-
 /** Section 19 — placeholder keyed to the active filter. */
 export function discoverSearchPlaceholderKey(filter: DiscoverFilter): string {
   switch (filter) {

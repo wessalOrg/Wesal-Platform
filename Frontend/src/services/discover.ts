@@ -110,10 +110,10 @@ function mapPaged(data: ApiPaged | null | undefined): PagedOffers<DiscoverItem> 
     hasTotalCount: asNumber(data?.totalCount ?? data?.TotalCount) != null };
 }
 
-export const SEARCH_PATH = "/search";
+const SEARCH_PATH = "/search";
 
 /** Maps UI filter to API filter query value. */
-export function toDiscoverApiFilter(filter: DiscoverFilter): string {
+function toDiscoverApiFilter(filter: DiscoverFilter): string {
   if (filter === "Coordinators" || filter === "EventCoordinators") {
     return "EventCoordinators";
   }

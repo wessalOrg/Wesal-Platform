@@ -1,3 +1,7 @@
+"use client";
+
+import { useT } from "@/i18n";
+
 export function GoldStar({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -24,10 +28,11 @@ export function GoldStars({
   rating: number;
   size?: number;
 }) {
+  const t = useT();
   return (
     <span
       className="inline-flex items-center gap-1"
-      aria-label={`التقييم ${Number(rating).toFixed(1)} من 5`}
+      aria-label={t("halls.details.ratingAria", { rating: Number(rating).toFixed(1) })}
     >
       {Array.from({ length: 5 }).map((_, index) => (
         <GoldStar key={index} size={size} />

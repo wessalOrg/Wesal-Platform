@@ -17,6 +17,7 @@ import {
   getStoredUiLang,
   notifyUiLangChange,
   setStoredUiLang,
+  syncDocumentTitle,
   type UiLang,
 } from "@/lib/language";
 import {
@@ -56,6 +57,21 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setStoredUiLang(lang);
     applyDocumentLanguage(lang);
     notifyUiLangChange();
+  }, [hydrated, lang]);
+
+  // Next.js metadata can rewrite <title> after hydration; keep UI-lang title sticky.
+  useEffect(() => {
+    if (!hydrated || typeof document === "undefined") return;
+    syncDocumentTitle(lang);
+    const titleEl = document.querySelector("title");
+    if (!titleEl) return;
+    const mo = new MutationObserver(() => syncDocumentTitle(lang));
+    mo.observe(titleEl, { childList: true, characterData: true, subtree: true });
+    const retry = window.setTimeout(() => syncDocumentTitle(lang), 0);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(retry);
+    };
   }, [hydrated, lang]);
 
   useEffect(() => {

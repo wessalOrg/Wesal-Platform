@@ -8,6 +8,7 @@ import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useRejectionArrival } from "@/hooks/useRejectionArrival";
 import { useRetryingMessages } from "@/hooks/useRetryingMessages";
 import { useThreadScroll } from "@/hooks/useThreadScroll";
+import { useConversationReadState } from "@/hooks/useConversationReadState";
 import { useT } from "@/i18n";
 import { isBookingRejectionContent } from "@/lib/booking-rejection-message";
 import { conversationAvatarInitials, conversationHallLabel } from "@/lib/conversation-display";
@@ -63,7 +64,7 @@ export default function MessageThreadView({
   onDraftChange,
   composerEnabled,
   onBack,
-  composerId = "inbox-message-draft",
+  composerId,
   conversationId,
   variant = "page",
   appearance = "default",
@@ -82,6 +83,14 @@ export default function MessageThreadView({
   // Stable fallback: a fresh `[]` per render would defeat reference checks in child hooks.
   const messages = thread?.messages ?? NO_MESSAGES;
   const lastMessage = messages[messages.length - 1];
+  const displayedConversationId = conversationId ?? thread?.conversationId ?? null;
+  const viewRef = useConversationReadState(
+    displayedConversationId,
+    currentUserId,
+    Boolean(thread && thread.conversationId === displayedConversationId && (status === "ready" || status === "empty")),
+    `${messages.length}:${lastMessage?.id ?? ""}`,
+    variant,
+  );
   const { scrollerRef, unseenCount, unseenRejection, onScroll, scrollToLatest } = useThreadScroll(
     conversationId ?? thread?.conversationId ?? null,
     messages.length,
@@ -174,7 +183,7 @@ export default function MessageThreadView({
 
       {notice ? <div className="shrink-0 px-3 pt-2 empty:hidden sm:px-4">{notice}</div> : null}
 
-      <div className="relative min-h-0 flex-1">
+      <div ref={viewRef} className="relative min-h-0 flex-1">
         <div
           ref={scrollerRef}
           className={`absolute inset-0 space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 sm:px-4 sm:py-4 ${

@@ -1,7 +1,7 @@
 /** Backend AccountRequestReviewLimits.MaximumNotesLength */
 export const ADMIN_PHOTOGRAPHER_REQUEST_CHANGES_NOTES_MAX = 1000;
 
-export type AdminPhotographerRequestChangesIssue = "required" | "tooLong";
+type AdminPhotographerRequestChangesIssue = "required" | "tooLong";
 
 export function validateAdminPhotographerRequestChangesNotes(
   notes: string,

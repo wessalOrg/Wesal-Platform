@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import type { HallAmenity } from "@/types/hall";
 
 /** Amenity ids + icons only — labels come from i18n at call time. */
-export const DEFAULT_HALL_AMENITY_DEFS = [
+const DEFAULT_HALL_AMENITY_DEFS = [
   { id: "ac", icon: "ac" as const, key: "amenity.ac" },
   { id: "parking", icon: "parking" as const, key: "amenity.parking" },
   { id: "sound", icon: "sound" as const, key: "amenity.sound" },

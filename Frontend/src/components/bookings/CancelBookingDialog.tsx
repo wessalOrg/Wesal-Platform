@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { containDialogTab, isUsableDialogFocusTarget } from "@/lib/dialog-focus";
 import type { UserBooking } from "@/types/booking";
 
 type CancelBookingDialogProps = {
@@ -19,19 +20,37 @@ export default function CancelBookingDialog({
   onConfirm,
 }: CancelBookingDialogProps) {
   const t = useT();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const busyRef = useRef(busy);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useEffect(() => {
     if (!booking) return;
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = openerRef.current;
     lockBodyScroll();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) onClose();
+      if (event.key === "Escape" && !busyRef.current) {
+        event.preventDefault();
+        onClose();
+      }
     };
     document.addEventListener("keydown", onKey);
+    queueMicrotask(() => confirmRef.current?.focus({ preventScroll: true }));
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockBodyScroll();
+      if (opener && isUsableDialogFocusTarget(opener)) {
+        opener.focus({ preventScroll: true });
+      }
     };
-  }, [booking, busy, onClose]);
+  }, [booking, onClose]);
 
   if (!booking) return null;
 
@@ -48,10 +67,13 @@ export default function CancelBookingDialog({
       />
       <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-4">
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="booking-cancel-title"
+          tabIndex={-1}
           className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl border border-[var(--wesal-border)] bg-white shadow-[0_24px_60px_rgba(60,35,30,0.2)] sm:rounded-3xl"
+          onKeyDown={(event) => containDialogTab(event, event.currentTarget)}
         >
           <div className="border-b border-[var(--wesal-border)] bg-[var(--wesal-pink-soft)] px-5 py-4">
             <h2 id="booking-cancel-title" className="text-lg font-bold text-[var(--wesal-maroon)]">
@@ -72,6 +94,7 @@ export default function CancelBookingDialog({
                 {t("common.close")}
               </button>
               <button
+                ref={confirmRef}
                 type="button"
                 className="btn-primary w-full sm:w-auto"
                 disabled={busy}

@@ -32,7 +32,7 @@ export function slotStartsBetween(from: string, to: string): string[] {
   return starts;
 }
 
-export function defaultHourChoices(): { fromHours: string[]; toHours: string[] } {
+function defaultHourChoices(): { fromHours: string[]; toHours: string[] } {
   const fromHours: string[] = [];
   const toHours: string[] = [];
   for (let hour = HOURLY_SLOT_START; hour < HOURLY_SLOT_END; hour += 1) {
@@ -77,7 +77,7 @@ export function normalizeTimeOnly(value: unknown): string {
 }
 
 /** 13:00 → "1:00" (12h digits — same face the seeker picks). */
-export function formatClockFace(value: string): string {
+function formatClockFace(value: string): string {
   const parts = String(value).split(":");
   const hour = Number(parts[0]);
   const minute = Number(parts[1] ?? "0");
@@ -88,7 +88,7 @@ export function formatClockFace(value: string): string {
 }
 
 /** 13:00 → "1:00 م", 24:00 → "12:00 ص". Noon stays "12:00 م". */
-export function formatClockHour(value: string, locale: string): string {
+function formatClockHour(value: string, locale: string): string {
   const hour = Number(String(value).split(":")[0]);
   if (!Number.isFinite(hour)) return value;
   const face = formatClockFace(value);
@@ -135,11 +135,6 @@ export function buildHourlySlots(
     });
   }
   return slots;
-}
-
-export function visibleHourlySlots(slots: HourlySlot[], showBookedSlots: boolean): HourlySlot[] {
-  if (showBookedSlots) return slots;
-  return slots.filter((slot) => slot.status === "available");
 }
 
 export function resolveHourlyDayStatus(day: HourlyDay | undefined, dateIso: string): HourlyDayStatus {

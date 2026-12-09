@@ -1,6 +1,6 @@
 export const REJECTION_REASON_MAX = 500;
 
-export type RejectionReasonIssue = "required" | "tooLong";
+type RejectionReasonIssue = "required" | "tooLong";
 
 export function validateRejectionReason(value: string): RejectionReasonIssue | null {
   const trimmed = value.trim();

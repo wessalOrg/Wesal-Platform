@@ -1,4 +1,4 @@
-export type BookingRequestRealtimeKind = "received" | "cancelled";
+type BookingRequestRealtimeKind = "received" | "cancelled";
 
 export type BookingRequestRealtimeEvent = {
   id: string;

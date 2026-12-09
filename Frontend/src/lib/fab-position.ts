@@ -6,9 +6,9 @@ export const FAB_VIEWPORT_MARGIN_PX = 8;
 const FAB_WIDTH_PX = 104;
 const FAB_HEIGHT_PX = 172;
 
-export const FAB_PLACED_ATTRIBUTE = "data-wesal-fab-placed";
-export const FAB_LEFT_CSS_VAR = "--wesal-fab-left";
-export const FAB_TOP_CSS_VAR = "--wesal-fab-top";
+const FAB_PLACED_ATTRIBUTE = "data-wesal-fab-placed";
+const FAB_LEFT_CSS_VAR = "--wesal-fab-left";
+const FAB_TOP_CSS_VAR = "--wesal-fab-top";
 
 /**
  * The saved spot is kept as a fraction of the free space on each axis rather than
@@ -23,13 +23,13 @@ function isFraction(value: unknown): value is number {
   );
 }
 
-export function isFabPositionRatio(value: unknown): value is FabPositionRatio {
+function isFabPositionRatio(value: unknown): value is FabPositionRatio {
   if (typeof value !== "object" || value === null) return false;
   const { x, y } = value as Record<string, unknown>;
   return isFraction(x) && isFraction(y);
 }
 
-export function clearStoredFabPosition(): void {
+function clearStoredFabPosition(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(FAB_POSITION_STORAGE_KEY);

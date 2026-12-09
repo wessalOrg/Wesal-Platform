@@ -13,7 +13,7 @@ test.beforeAll(async () => {
   for (const file of ["community/posts-and-offers.css", "offers/professional-offer-details.css", "offers/offer-date-range.css"])
     styles += "\n" + fs.readFileSync(path.resolve("src/components", file), "utf8");
   const mocks: Record<string, string> = {
-    "next/navigation": "const router={push:p=>window.navigations.push(p)};export const useRouter=()=>router;export const usePathname=()=>location.pathname;",
+    "next/navigation": "const router={push:p=>window.navigations.push(p),replace:(p)=>window.navigations.push(p)};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);",
     "next/link": "export default function Link({children,prefetch,...props}){return <a {...props}>{children}</a>}",
     "@/components/auth/AuthProvider": `import{useSyncExternalStore}from'react';import{readAuthenticatedAccount,subscribeAuthenticatedAccount,serverAuthenticatedAccount}from'@/lib/authenticated-account';
       export function useAuth(){const account=useSyncExternalStore(subscribeAuthenticatedAccount,readAuthenticatedAccount,serverAuthenticatedAccount);return{session:{isAuthenticated:!!account,role:account?'RegisteredUser':null,userName:account?.userId},status:'ready'}}`,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useUserIdentity } from "@/hooks/useUserIdentity";
 import { useRequestScope } from "@/hooks/useRequestScope";
@@ -46,6 +46,13 @@ export function useNotifications(audienceOverride?: NotificationAudience) {
     subscribeNotificationAccount, readNotificationAccount, serverNotificationAccount,
   );
   const audience = audienceOverride ?? audienceFromIdentity(identity);
+  const navigation = useRef<{ href: string; from: string } | null>(null);
+  useLayoutEffect(() => { navigation.current = null; }, [account]);
+  useEffect(() => {
+    const reset = () => { navigation.current = null; };
+    window.addEventListener("popstate", reset);
+    return () => window.removeEventListener("popstate", reset);
+  }, []);
   // Subscribe to the localStorage-backed store; the serialized snapshot changes
   // whenever notifications are pushed / marked read (same tab or another tab).
   const readSnapshot = useCallback(() => readPlatformNotificationsSnapshot(account), [account]);
@@ -58,7 +65,7 @@ export function useNotifications(audienceOverride?: NotificationAudience) {
   const request = useSyncExternalStore(subscribeNotificationRequests, readRequests, serverNotificationRequests);
 
   const items = useMemo(() => {
-    const local = snapshot ? listPlatformNotifications(audience, account) : [];
+    const local = snapshot ? listPlatformNotifications(audience, account).map(item => request.readAllPending ? { ...item, is_read: true } : item) : [];
     const allowed = (item: PlatformNotification) => canReceiveEventRequestNotification(item.type, identity.role);
     if (!request.page) return local.filter(allowed);
     const server = request.items.filter(item => item.audience === audience && allowed(item));
@@ -90,19 +97,21 @@ export function useNotifications(audienceOverride?: NotificationAudience) {
     if (!scope.isActive() || !isCurrentNotificationAccount(account)) return;
     const item = items.find((item) => item.id === id);
     if (!item || item.is_read) return;
-    markPlatformNotificationRead(id, account);
     const entry = currentNotificationRequests(account);
     if (isServerNotificationId(id) && entry) {
-      void entry.markRead(id).catch(() => undefined);
+      void entry.markRead(id);
+    } else {
+      markPlatformNotificationRead(id, account);
     }
   }, [account, items, scope]);
 
   const markAllRead = useCallback(() => {
     if (!scope.isActive() || !isCurrentNotificationAccount(account)) return;
-    markPlatformNotificationsRead(audience, account);
     const entry = currentNotificationRequests(account);
     if (entry) {
-      void entry.markRead().catch(() => undefined);
+      void entry.markRead(undefined, audience);
+    } else {
+      markPlatformNotificationsRead(audience, account);
     }
   }, [account, audience, scope]);
 
@@ -116,10 +125,17 @@ export function useNotifications(audienceOverride?: NotificationAudience) {
         item.metadata,
         item.action_url,
         item.audience,
+        identity.role,
       );
-      if (href) router.push(href);
+      if (!href || !isCurrentNotificationAccount(account)) return;
+      if (item.type === "new_message") {
+        const from = window.location.pathname + window.location.search;
+        if (from === href || (navigation.current?.href === href && navigation.current.from === from)) return;
+        navigation.current = { href, from };
+      }
+      router.push(href);
     },
-    [account, items, markRead, router, scope],
+    [account, items, markRead, router, scope, identity.role],
   );
 
   const loadMore = useCallback(() => {
@@ -142,6 +158,9 @@ export function useNotifications(audienceOverride?: NotificationAudience) {
     hasMore: request.hasMore,
     loading: Boolean(account && !account.token.startsWith("stub-") && (!request.page && !request.error || request.loading)),
     error: request.error,
+    readError: request.readError ?? null,
+    dismissReadError: () => { if (scope.isActive() && isCurrentNotificationAccount(account)) currentNotificationRequests(account)?.dismissReadError(); },
+    retryRead: () => { if (request.readError && scope.isActive() && isCurrentNotificationAccount(account)) void currentNotificationRequests(account)?.retryRead(request.readError); },
     loadMore,
     retry,
   };

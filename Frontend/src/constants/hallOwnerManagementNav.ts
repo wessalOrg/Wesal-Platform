@@ -9,13 +9,13 @@ import {
   HALL_OWNER_PROFILE_PATH,
 } from "@/lib/account-profile-path";
 
-export const OWNER_DASHBOARD_PATH = HALL_OWNER_MANAGEMENT_PATH;
+const OWNER_DASHBOARD_PATH = HALL_OWNER_MANAGEMENT_PATH;
 export const OWNER_ACCOUNT_PATH = HALL_OWNER_PROFILE_PATH;
 export const OWNER_HALLS_PATH = HALL_OWNER_HALLS_PATH;
-export const OWNER_CALENDAR_PATH = HALL_OWNER_CALENDAR_PATH;
-export const OWNER_MESSAGES_PATH = HALL_OWNER_MESSAGES_PATH;
+const OWNER_CALENDAR_PATH = HALL_OWNER_CALENDAR_PATH;
+const OWNER_MESSAGES_PATH = HALL_OWNER_MESSAGES_PATH;
 export const OWNER_NOTIFICATIONS_PATH = HALL_OWNER_NOTIFICATIONS_PATH;
-export const OWNER_OFFERS_PATH = HALL_OWNER_OFFERS_PATH;
+const OWNER_OFFERS_PATH = HALL_OWNER_OFFERS_PATH;
 
 /**
  * Primary Hall Owner dashboard sidebar links (seeker-style shell).
@@ -67,17 +67,6 @@ export const HALL_OWNER_DASHBOARD_NAV = [
 ] as const;
 
 /**
- * @deprecated Prefer HALL_OWNER_DASHBOARD_NAV — kept for older imports.
- */
-export const HALL_OWNER_MANAGEMENT_NAV = [
-  {
-    id: "profile",
-    href: HALL_OWNER_PROFILE_PATH,
-    labelKey: "owner.management.nav.profile",
-  },
-] as const;
-
-/**
  * Sidebar actions that require backend orchestration (not plain links).
  * Add Hall starts US-OWNER-03 initiation before any navigation.
  */
@@ -91,12 +80,6 @@ export const HALL_OWNER_MANAGEMENT_ACTIONS = [
 
 export type HallOwnerDashboardNavId =
   (typeof HALL_OWNER_DASHBOARD_NAV)[number]["id"];
-
-export type HallOwnerManagementSectionId =
-  (typeof HALL_OWNER_MANAGEMENT_NAV)[number]["id"];
-
-export type HallOwnerManagementActionId =
-  (typeof HALL_OWNER_MANAGEMENT_ACTIONS)[number]["id"];
 
 export function isOwnerNavActive(
   pathname: string,

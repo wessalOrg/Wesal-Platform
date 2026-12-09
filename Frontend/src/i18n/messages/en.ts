@@ -5,6 +5,8 @@ import type { MessageCatalog } from "@/i18n/types";
  * via translate() so incomplete coverage never shows raw keys.
  */
 const en: MessageCatalog = {
+  "notifications.read.forbidden": "You do not have permission to update this notification read state.",
+  "notifications.read.failed": "Could not update the notification read state. Please try again.",
   "offers.validation.startInvalid": "The offer start date or time is invalid. Select it from the calendar.",
   "offers.validation.endInvalid": "The offer end date or time is invalid. Select it from the calendar.",
   "offers.validation.dateRequiredHint": "Date and time are required.",
@@ -881,6 +883,11 @@ const en: MessageCatalog = {
   "messages.title": "Messages",
   "messages.inboxTitle": "My messages",
   "messages.unreadCount": "{count} unread messages",
+  "messages.unreadTotal": "Total unread: {count}",
+  "messages.inquiry.historical": "Content linked to this message",
+  "offers.errors.unavailable": "This offer is currently unavailable.",
+  "messages.unreadLoading": "Updating the unread total",
+  "messages.unreadUnavailable": "Could not update the unread total. A retry will follow.",
   "messages.crashRecover": "Could not show this conversation. Please try again.",
   "messages.inboxSubtitle": "Your conversations with hall owners.",
   "messages.inboxEmpty": "No conversations yet. Contact a hall from its details page.",
@@ -1407,7 +1414,7 @@ const en: MessageCatalog = {
   "faq.a6": "Create a hall-owner account, then add your hall from the owner dashboard with its photos, capacity, and pricing. Your listing goes live after the team reviews it.",
   "faq.stillNeedHelp": "Still need help?",
   "faq.contactTeam": "Contact the team",
-  "meta.siteTitle": "وصال منصة لتعيش فرحتك دون عناء وصال | wesal",
+  "meta.siteTitle": "Wesal — celebrate without the hassle | Wesal",
   "meta.siteDescription": "Wesal — a platform to enjoy your celebration without the hassle",
   "meta.hallsTitle": "Halls | Wesal",
   "meta.hallsDescription": "Browse all verified wedding halls on Wesal.",
@@ -3126,6 +3133,7 @@ const en: MessageCatalog = {
   "messages.role.user": "User",
   "messages.role.admin": "Wesal Team - Admin",
   "messages.role.customer": "Customer",
+  "messages.role.provider": "Service provider",
   "messages.inquiry.post": "Post",
   "messages.inquiry.offer": "Offer",
   "messages.inquiry.item": "Inquiry",

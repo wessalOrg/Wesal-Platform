@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { useHydrated } from "@/hooks/useHydrated";
 import { createPortal } from "react-dom";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { containDialogTab, isUsableDialogFocusTarget } from "@/lib/dialog-focus";
 import { toYouTubeEmbedUrl, toYouTubeVideoId } from "@/lib/youtube-embed";
 
 type HallYouTubeEmbedProps = {
@@ -31,17 +32,29 @@ export default function HallYouTubeEmbed({
   const embedBase = toYouTubeEmbedUrl(url);
   const [open, setOpen] = useState(false);
   const mounted = useHydrated();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const opener = openerRef.current;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
     };
     document.addEventListener("keydown", onKey);
     lockBodyScroll();
+    // Move focus into the dialog after paint so the close control is reachable.
+    queueMicrotask(() => closeRef.current?.focus({ preventScroll: true }));
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockBodyScroll();
+      if (opener && isUsableDialogFocusTarget(opener)) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 
@@ -52,6 +65,7 @@ export default function HallYouTubeEmbed({
   const openModal = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    openerRef.current = event.currentTarget;
     setOpen(true);
   };
 
@@ -72,16 +86,20 @@ export default function HallYouTubeEmbed({
               onClick={closeModal}
             />
             <div
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
+              tabIndex={-1}
               className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--wesal-border)] bg-[#1a1210] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+              onKeyDown={(event) => containDialogTab(event, event.currentTarget)}
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-3 py-2.5 sm:px-4">
                 <p id={titleId} className="truncate text-sm font-bold text-white/95">
                   {t("halls.details.youtubeWatch")}
                 </p>
                 <button
+                  ref={closeRef}
                   type="button"
                   onClick={closeModal}
                   aria-label={t("common.close")}

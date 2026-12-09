@@ -1,10 +1,10 @@
-export const PROFESSIONAL_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+const PROFESSIONAL_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 export const PROFESSIONAL_PICTURE_ACCEPT =
   "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export type ProfessionalPictureIssue =
+type ProfessionalPictureIssue =
   | "empty"
   | "tooLarge"
   | "type"

@@ -18,30 +18,39 @@ async function mount(page: Page, mode: string) {
   await page.clock.pauseAt(new Date(base));
   const pending: Request[] = [], errors: string[] = [];
   const seen: string[] = [];
+  const calls: Request[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request(), url = new URL(request.url());
     const path = url.pathname.slice(7); seen.push(path);
+    if (mode === "community" && path === "/profile/pro-a") {
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify({ userId: "pro-a", role: "Photographer", displayName: "Studio", isPubliclyAvailable: true }) });
+      return;
+    }
     await new Promise<void>((done) => {
-      pending.push({ path, url, method: request.method(), reply: async (body, status = 200) => {
+      const call: Request = { path, url, method: request.method(), reply: async (body, status = 200) => {
         await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }); done();
-      } });
+      } };
+      pending.push(call); calls.push(call);
     });
   });
   await page.route("**/lifecycle/**", (route) => route.fulfill({ contentType: "text/html", body: '<html lang="en"><body><div id="root"></div></body></html>' }));
-  await page.goto(`http://localhost:3000/lifecycle/${mode}?filter=Offers`);
+  await page.route("**/hero/**", route => route.abort());
+  await page.route("**/community/**", route => route.abort());
+  await page.goto(`http://localhost:3000/lifecycle/${mode}?filter=${mode === "discover" ? "Halls" : "Offers"}`);
   await page.addScriptTag({ content: bundle });
   await page.clock.runFor(1);
-  const take = async (path: string) => {
+  const take = async (path: string, filter?: string, number?: number) => {
+    const matches = (request: Request) => request.path === path && (!filter || request.url.searchParams.get("filter") === filter) && (number === undefined || request.url.searchParams.get("page") === String(number));
     await expect.poll(async () => {
       // Flush deferred fetch startup without allowing real setup time to advance the clock.
       await page.clock.runFor(1);
       expect(errors).toEqual([]);
-      return pending.findIndex((r) => r.path === path);
+      return pending.findIndex(matches);
     }).toBeGreaterThanOrEqual(0);
-    return pending.splice(pending.findIndex((r) => r.path === path), 1)[0];
+    return pending.splice(pending.findIndex(matches), 1)[0];
   };
-  return { take, pending, seen };
+  return { take, pending, seen, calls };
 }
 const feed = (items: unknown[], page = 1, totalPages = 1) => ({ items, totalCount: items.length, pageNumber: page, totalPages });
 async function visibility(page: Page, state: "visible" | "hidden") {
@@ -77,34 +86,52 @@ test("professional dashboard transitions scheduled to active to expired without 
   expect(api.seen).toEqual(["/offers/mine"]);
 });
 
-test("Discover removes professional and hall offers at expiration, including late API responses", async ({ page }) => {
-  const api = await mount(page, "discover");
+const communityFeed = (items: unknown[], total = items.length, number = 1) => ({
+  items, pageNumber: number, pageSize: 12, totalCount: total, totalPages: Math.ceil(total / 12),
+});
+async function mountCommunity(page: Page, rows: unknown[], total = rows.length) {
+  const api = await mount(page, "community");
+  await (await api.take("/discover", "All", 1)).reply(communityFeed([]));
+  await (await api.take("/discover", "Offers", 1)).reply(communityFeed(rows, total));
+  const section = page.getByTestId("community-offers-section");
+  await expect(section.getByRole("status")).toHaveCount(0);
+  return { ...api, section };
+}
+
+test("Posts and Offers removes professional and hall offers at expiration, including late API responses", async ({ page }) => {
   const rows = [professional("photo"), hall("hall-a")];
-  await (await api.take("/discover")).reply(feed(rows));
-  await expect(page.getByTestId("discover-offer-photo")).toBeVisible();
+  const api = await mountCommunity(page, rows);
+  await expect(api.section.getByTestId("community-offer-photo")).toBeVisible();
+  await expect(api.section.getByTestId("community-offer-hall-a-offer")).toBeVisible();
   await visibility(page, "visible");
-  const late = await api.take("/discover");
+  const late = await api.take("/discover", "Offers", 1);
   await page.clock.runFor(10000);
-  await expect(page.getByTestId("discover-offer-photo")).toHaveCount(0);
-  await expect(page.getByTestId("discover-offer-hall-a-offer")).toHaveCount(0);
-  await late.reply(feed(rows));
-  await expect(page.getByTestId("discover-offers-grid")).toHaveCount(0);
-  expect(api.seen.filter((p) => p === "/discover")).toHaveLength(2);
+  await expect(api.section.locator("article")).toHaveCount(0);
+  // The pending resume refresh is shared at the boundary; expiry must still render locally.
+  await late.reply(communityFeed(rows));
+  await expect(api.section.locator("article")).toHaveCount(0);
+  expect(api.calls.filter(call => call.url.searchParams.get("filter") === "Offers")).toHaveLength(2);
 });
 
-test("Discover discovers a scheduled offer excluded by the initial API without resetting filter or page", async ({ page }) => {
-  const api = await mount(page, "discover");
-  await (await api.take("/discover")).reply({ ...feed([professional("page-one", -10, 180)], 1, 2), totalCount: 2 });
-  await page.getByRole("button", { name: "2", exact: true }).click();
-  const initial = await api.take("/discover"); expect(initial.url.searchParams.get("page")).toBe("2");
-  await initial.reply({ ...feed([professional("page-two", -10, 180)], 2, 2), totalCount: 2 });
-  await page.clock.runFor(OFFER_DISCOVERY_REFRESH_MS + 1);
-  const refreshed = await api.take("/discover");
-  expect(refreshed.url.searchParams.get("page")).toBe("2");
-  expect(refreshed.url.searchParams.get("filter")).toBe("Offers");
-  await refreshed.reply({ ...feed([professional("page-two", -10, 180), professional("newly-active", 10, 120)], 2, 2), totalCount: 3 });
-  await expect(page.getByTestId("discover-offer-newly-active")).toBeVisible();
-  expect(api.seen.filter((p) => p === "/discover")).toHaveLength(3);
+test("Posts and Offers periodically discovers excluded scheduled offers while preserving loaded content and expansion", async ({ page }) => {
+  const first = Array.from({ length: 12 }, (_, i) => professional(`first-${i}`, -10, 180));
+  const second = professional("page-two", -10, 180);
+  const api = await mountCommunity(page, first, 13);
+  await api.section.getByRole("button", { name: en["content.pagination.more"], exact: true }).click();
+  await (await api.take("/discover", "Offers", 2)).reply(communityFeed([second], 13, 2));
+  await expect(api.section.locator("article")).toHaveCount(13);
+  const selected = api.section.getByRole("button", { name: en["community.showLess"], exact: true });
+  await expect(selected).toHaveAttribute("aria-expanded", "true");
+  await page.clock.runFor(10000);
+  await expect(api.section.getByTestId("community-offer-newly-active")).toHaveCount(0);
+  expect(api.calls.filter(call => call.url.searchParams.get("filter") === "Offers")).toHaveLength(2);
+  await page.clock.runFor(OFFER_DISCOVERY_REFRESH_MS - 10000 + 1);
+  await (await api.take("/discover", "Offers", 1)).reply(communityFeed(first, 14));
+  await (await api.take("/discover", "Offers", 2)).reply(communityFeed([second, professional("newly-active", 10, 120)], 14, 2));
+  await expect(api.section.getByTestId("community-offer-newly-active")).toBeVisible();
+  await expect(api.section.locator("article")).toHaveCount(14);
+  await expect(selected).toHaveAttribute("aria-expanded", "true");
+  expect(api.calls.filter(call => call.url.searchParams.get("filter") === "Offers").map(call => call.url.searchParams.get("page"))).toEqual(["1", "2", "1", "2"]);
 });
 
 test("a known scheduled professional offer activates exactly at its start boundary", async ({ page }) => {
@@ -125,31 +152,38 @@ test("a known scheduled professional offer activates exactly at its start bounda
   await (await api.take("/offers/profile/pro-a")).reply(feed([]));
 });
 
-test("expiration only changes the selected Discover page when that page no longer exists", async ({ page }) => {
-  const api = await mount(page, "discover");
-  await (await api.take("/discover")).reply({ ...feed([professional("first", -10, 180)], 1, 2), totalCount: 2 });
-  await page.getByRole("button", { name: "2", exact: true }).click();
-  await (await api.take("/discover")).reply({ ...feed([professional("last-page", -10, 10)], 2, 2), totalCount: 2 });
-  await expect(page.getByTestId("discover-offer-last-page")).toBeVisible();
+test("expiration refresh preserves valid loaded pages and removes only expired offers", async ({ page }) => {
+  const first = Array.from({ length: 12 }, (_, i) => professional(`retained-${i}`, -10, 180));
+  const retained = professional("last-valid", -10, 180);
+  const api = await mountCommunity(page, first, 14);
+  await api.section.getByRole("button", { name: en["content.pagination.more"], exact: true }).click();
+  await (await api.take("/discover", "Offers", 2)).reply(communityFeed([professional("expired-last-page"), retained], 14, 2));
+  await expect(api.section.locator("article")).toHaveCount(14);
   await page.clock.runFor(10000);
-  const invalidPage = await api.take("/discover");
-  expect(invalidPage.url.searchParams.get("page")).toBe("2");
-  await invalidPage.reply({ ...feed([], 2, 1), totalCount: 1 });
-  const validPage = await api.take("/discover");
-  expect(validPage.url.searchParams.get("page")).toBe("1");
-  expect(validPage.url.searchParams.get("filter")).toBe("Offers");
-  await validPage.reply(feed([professional("first", -10, 180)]));
-  await expect(page.getByTestId("discover-offer-first")).toBeVisible();
+  await expect(api.section.getByTestId("community-offer-expired-last-page")).toHaveCount(0);
+  await expect(api.section.getByTestId("community-offer-last-valid")).toBeVisible();
+  await (await api.take("/discover", "Offers", 1)).reply(communityFeed(first, 13));
+  await (await api.take("/discover", "Offers", 2)).reply(communityFeed([retained], 13, 2));
+  await expect(api.section.locator("article")).toHaveCount(13);
+  await expect(api.section.getByRole("button", { name: en["community.showLess"], exact: true })).toHaveAttribute("aria-expanded", "true");
+  expect(await api.section.locator("article").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-testid"))))
+    .toEqual([...first, retained].map(row => `community-offer-${row.id}`));
+  await expect(api.section.getByRole("button", { name: en["content.pagination.more"], exact: true })).toHaveCount(0);
+  expect(api.calls.filter(call => call.url.searchParams.get("filter") === "Offers").map(call => call.url.searchParams.get("page"))).toEqual(["1", "2", "1", "2"]);
 });
 
-test("unrelated Discover filters do not poll or revalidate offer APIs on focus", async ({ page }) => {
+test("unrelated Discover directory filters do not poll offer APIs and unmount cleans up", async ({ page }) => {
   const api = await mount(page, "discover");
-  await (await api.take("/discover")).reply(feed([]));
-  await page.getByTestId("discover-filter-Halls").click();
-  await (await api.take("/discover")).reply(feed([]));
+  await (await api.take("/discover", "Halls", 1)).reply(communityFeed([]));
+  await page.getByTestId("discover-filter-Photographers").click();
+  await (await api.take("/discover", "Photographers", 1)).reply(communityFeed([]));
   await page.clock.runFor(OFFER_DISCOVERY_REFRESH_MS + 1);
   await visibility(page, "visible");
-  expect(api.seen).toEqual(["/discover", "/discover"]);
+  expect(api.calls.map(call => call.url.searchParams.get("filter"))).toEqual(["Halls", "Photographers"]);
+  await page.locator("#unmount").click();
+  await page.clock.runFor(OFFER_DISCOVERY_REFRESH_MS + 1);
+  await visibility(page, "visible");
+  expect(api.calls.map(call => call.url.searchParams.get("filter"))).toEqual(["Halls", "Photographers"]);
 });
 
 for (const mode of ["profile", "profile-section"]) {

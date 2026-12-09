@@ -31,7 +31,7 @@ test.beforeAll(async () => {
       import{readAuthenticatedAccount,subscribeAuthenticatedAccount}from'./src/lib/authenticated-account';
       import{setAccessToken}from'./src/lib/auth-token';import{setStoredAuth,clearAuthSession}from'./src/lib/auth-storage';
       window.requests=[];window.total=window.seedTotal??230;window.lang='ar';window.selected=null;
-      window.row=n=>({conversationId:'chat-'+String(n).padStart(3,'0'),kind:'CustomerProvider',hallId:null,hallName:'',
+      window.row=n=>({conversationId:'chat-'+String(n).padStart(3,'0'),kind:location.search.includes('platform-team')&&n===1?'AdminAccount':'CustomerProvider',hallId:null,hallName:'',
         otherParticipantId:'client-'+n,otherParticipantName:location.search.includes('platform-team')&&n===1?'فريق وصال - الإدارة':location.search.includes('platform-team')&&n===2?'Admin':'Client '+n,lastMessagePreview:'message '+n,
         lastMessageAt:new Date(Date.UTC(2030,0,1,0,0,230-n)).toISOString(),createdAt:'2029-01-01T00:00:00Z',messageCount:1,unreadMessageCount:n===1?2:0,isUnread:n===1});
       window.response=params=>{const page=Number(params.page)||1,pageSize=Math.min(100,Number(params.pageSize)||10),totalPages=Math.ceil(total/pageSize);
@@ -123,7 +123,7 @@ test("an inbox containing only the platform team has zero customers", async ({ p
 test("a platform row in a later customer page is excluded without duplicating administration", async ({ page }) => {
   await mount(page, "", 102, true);
   await more(page).click();
-  await page.evaluate(`const data=response({page:2,pageSize:100});data.items[0].otherParticipantName='Wesal Team - Admin';requests[1].resolve(data)`);
+  await page.evaluate(`const data=response({page:2,pageSize:100});data.items[0].kind='AdminAccount';data.items[0].otherParticipantName='Wesal Team - Admin';requests[1].resolve(data)`);
   await expect(page.getByRole("tab", { name: "العملاء(101)", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "الكل(102)", exact: true }).click();
   await expect(page.getByTestId("inbox-conversation")).toHaveCount(102);

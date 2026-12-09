@@ -60,7 +60,7 @@ export function isAdminCoordinatorFilter(
   return value === "Pending" || value === "Approved" || value === "Rejected";
 }
 
-export function mapAdminCoordinatorRequestSummary(
+function mapAdminCoordinatorRequestSummary(
   payload: unknown,
 ): AdminCoordinatorRequestSummary | null {
   if (!payload || typeof payload !== "object") return null;

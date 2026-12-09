@@ -1,6 +1,6 @@
 import type { HallSubscriptionStatus } from "@/types/hall-subscription";
 
-export type SubscriptionVisualTone = HallSubscriptionStatus | "loading" | "error";
+type SubscriptionVisualTone = HallSubscriptionStatus | "loading" | "error";
 
 export function subscriptionCardToneClass(tone: SubscriptionVisualTone): string {
   if (tone === "active") return "hall-sub-tone-active";

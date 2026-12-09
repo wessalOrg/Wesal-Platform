@@ -1,4 +1,4 @@
-export type HourlySlotStatus = "available" | "booked";
+type HourlySlotStatus = "available" | "booked";
 
 export type HourlyDayStatus = "available" | "partial" | "booked" | "blocked" | "past";
 

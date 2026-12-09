@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-export type StatCardProps = {
+type StatCardProps = {
   title: string;
   value: string;
   icon: ReactNode;

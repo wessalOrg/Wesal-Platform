@@ -2,11 +2,9 @@
  * UI approval statuses for Hall Owner tracking (US-OWNER-05).
  * Server remains the source of truth — never invent local transitions.
  */
-export const HALL_APPROVAL_STATUSES = ["Pending", "Approved", "Rejected"] as const;
+export type HallApprovalStatus = "Pending" | "Approved" | "Rejected";
 
-export type HallApprovalStatus = (typeof HALL_APPROVAL_STATUSES)[number];
-
-export type HallApprovalStatusPresentation = {
+type HallApprovalStatusPresentation = {
   labelKey: string;
   /**
    * Visual tone aligned with Amal/Jabr dash-badge variants
@@ -15,7 +13,7 @@ export type HallApprovalStatusPresentation = {
   tone: "wait" | "ok" | "bad" | "unknown";
 };
 
-export const HALL_APPROVAL_STATUS_CONFIG: Record<
+const HALL_APPROVAL_STATUS_CONFIG: Record<
   HallApprovalStatus,
   HallApprovalStatusPresentation
 > = {

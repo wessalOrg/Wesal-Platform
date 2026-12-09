@@ -7,7 +7,7 @@ export const EVENT_REQUEST_NOTIFICATION_KINDS = {
   EVENT_REQUEST_PHOTOGRAPHY: "event_request_photography",
 } as const;
 
-export type EventRequestNotificationType = typeof EVENT_REQUEST_NOTIFICATION_KINDS[keyof typeof EVENT_REQUEST_NOTIFICATION_KINDS];
+type EventRequestNotificationType = typeof EVENT_REQUEST_NOTIFICATION_KINDS[keyof typeof EVENT_REQUEST_NOTIFICATION_KINDS];
 export function isEventRequestNotification(type: string): type is EventRequestNotificationType {
   return Object.values(EVENT_REQUEST_NOTIFICATION_KINDS).some(value => value === type);
 }

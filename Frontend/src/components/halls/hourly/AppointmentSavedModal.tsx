@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useT } from "@/i18n";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { containDialogTab, isUsableDialogFocusTarget } from "@/lib/dialog-focus";
 
 const SUMMARY_SELECTOR = "[data-testid='hall-action-card']";
 const MABROUK_ART = "/assistant/appointment-saved-mabrouk.jpg?v=5";
@@ -13,18 +15,30 @@ type AppointmentSavedModalProps = {
 
 export default function AppointmentSavedModal({ open, onClose }: AppointmentSavedModalProps) {
   const t = useT();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = openerRef.current;
+    lockBodyScroll();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey);
+    queueMicrotask(() => closeRef.current?.focus({ preventScroll: true }));
     return () => {
-      document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
+      unlockBodyScroll();
+      if (opener && isUsableDialogFocusTarget(opener)) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [open, onClose]);
 
@@ -49,16 +63,21 @@ export default function AppointmentSavedModal({ open, onClose }: AppointmentSave
         onClick={onClose}
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="appointment-saved-title"
+        tabIndex={-1}
         className="appointment-saved-panel absolute inset-x-4 top-1/2 mx-auto w-auto max-w-[26rem] -translate-y-1/2 rounded-[28px] border border-[var(--wesal-border)] bg-[var(--wesal-white)] px-5 pb-5 pt-4 shadow-[0_24px_60px_rgba(60,35,30,0.22)] sm:px-6 sm:pb-6"
+        onKeyDown={(event) => containDialogTab(event, event.currentTarget)}
       >
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label={t("common.close")}
-          className="appointment-saved-close absolute left-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wesal-pink)] text-[var(--wesal-maroon)] transition hover:bg-[var(--wesal-pink-soft)]"
+          data-testid="appointment-saved-close"
+          className="appointment-saved-close absolute start-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--wesal-pink)] text-[var(--wesal-maroon)] transition hover:bg-[var(--wesal-pink-soft)]"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
             <path d="M7 7l10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />

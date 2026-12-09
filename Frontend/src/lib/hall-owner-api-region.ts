@@ -3,7 +3,7 @@ import { isHallRegion } from "@/constants/hallRegions";
 import { resolveMediaUrl } from "@/lib/hall-media-url";
 
 /** Backend HallRegion enum JSON values (JsonStringEnumConverter). */
-export type HallRegionApi =
+type HallRegionApi =
   | "NorthGaza"
   | "Gaza"
   | "MiddleArea"

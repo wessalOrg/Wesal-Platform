@@ -88,7 +88,7 @@ export default function SeekerSidebar({
                       {item.id === "messages" ? (
                         <UnreadBadge
                           count={messagesUnread}
-                          label={t("messages.unreadCount", { count: messagesUnread })}
+                          label={t("messages.unreadTotal", { count: messagesUnread })}
                           data-testid="seeker-nav-messages-unread"
                         />
                       ) : null}

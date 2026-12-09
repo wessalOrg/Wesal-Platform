@@ -33,22 +33,23 @@ export function isValidRegisterPhone(phone: string): boolean {
 /**
  * Normalize for backend contract (expects +[1-9]... without a leading trunk 0).
  * Example: 0595988398 → +970595988398
+ * Spaced/dashed local entry (059 598 8398 / 059-598-8398) must normalize the same way.
  */
 export function normalizeRegisterPhone(phone: string): string {
   const value = phone.trim();
-  const localMatch = value.match(LOCAL_PS_MOBILE);
+  const digits = value.replace(/\D/g, "");
+  const localMatch = digits.match(/^0(5\d{8})$/);
   if (localMatch) return `+970${localMatch[1]}`;
 
-  const digits = value.replace(/\D/g, "");
   if (digits.startsWith("970") && digits.length >= 12) return `+${digits}`;
   if (value.startsWith("+")) return `+${digits}`;
   if (INTL_COMPACT.test(value.replace(/[\s-]/g, ""))) {
-    return value.startsWith("+") ? `+${digits}` : `+${digits}`;
+    return `+${digits}`;
   }
   return value.startsWith("+") ? `+${digits}` : value;
 }
 
-export type RegisterPasswordIssue =
+type RegisterPasswordIssue =
   | "required"
   | "min"
   | "max"

@@ -1,4 +1,4 @@
-import type { BookingRequestResult, BookingStatus, UserBooking } from "@/types/booking";
+import type { BookingStatus, UserBooking } from "@/types/booking";
 import { parseBookingPeriodType } from "@/lib/booking-period";
 import { parseBookingStatus } from "@/lib/booking-status";
 import { readAuthenticatedAccount } from "@/lib/authenticated-account";
@@ -92,21 +92,6 @@ export function replaceRememberedBookings(next: UserBooking[]) {
   writeAll(next);
 }
 
-export function rememberBookingsFromResult(result: BookingRequestResult) {
-  rememberUserBookings(
-    result.periods
-      .filter((item) => item.bookingId)
-      .map((item) => ({
-        bookingId: item.bookingId,
-        hallId: result.hallId,
-        hallName: result.hallName,
-        date: result.date,
-        period: item.period,
-        status: parseBookingStatus(item.status || result.status),
-      })),
-  );
-}
-
 export function patchRememberedBooking(
   bookingId: string,
   status: BookingStatus,
@@ -147,17 +132,4 @@ export function rememberBookingRejection(match: {
     }),
   );
   notifyBookingsChanged();
-}
-
-export function bookingsFromResult(result: BookingRequestResult): UserBooking[] {
-  return result.periods
-    .filter((item) => item.bookingId)
-    .map((item) => ({
-      bookingId: item.bookingId,
-      hallId: result.hallId,
-      hallName: result.hallName,
-      date: result.date,
-      period: item.period,
-      status: parseBookingStatus(item.status || result.status),
-    }));
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import CatalogHallCard from "@/components/halls/CatalogHallCard";
 import HallsFilterBar from "@/components/halls/HallsFilterBar";
@@ -9,6 +9,7 @@ import { usePublicHallsRevalidation } from "@/hooks/usePublicHallsRevalidation";
 import { useT } from "@/i18n";
 import { useHallCatalogPage } from "@/hooks/useHallCatalogPage";
 import { useUiLang } from "@/components/layout/LanguageProvider";
+import { hydrateSavedHallsFromServer } from "@/lib/saved-halls";
 
 const HallDetailsView = dynamic(
   () => import("@/components/halls/HallDetailsView"),
@@ -68,6 +69,12 @@ export default function HallsCatalogView() {
   }, []);
 
   usePublicHallsRevalidation(requestRevalidate);
+
+  // Hydrate favorites once per catalog mount — not once per card — to avoid
+  // N identical effect schedules and a late favorites re-render wave.
+  useEffect(() => {
+    void hydrateSavedHallsFromServer();
+  }, []);
 
   const { halls: visible, pagination, error: hasError, loading, refreshing: isRefreshing, ready } =
     useHallCatalogPage(filters, page + 1, PAGE_SIZE, reloadKey);
@@ -148,76 +155,95 @@ export default function HallsCatalogView() {
         </div>
       ) : null}
 
-      {status === "loading" ? (
-        <div
-          className="mt-4 grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
-          data-testid="halls-catalog-loading"
-          aria-busy="true"
-        >
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div
-              key={index}
-              className="overflow-hidden rounded-xl border border-[var(--wesal-border)] bg-[var(--wesal-pink-soft)]"
-              aria-hidden="true"
-            >
-              <div className="aspect-[3/2] animate-pulse bg-[var(--wesal-pink)]" />
-              <div className="space-y-2 p-3">
-                <div className="h-3.5 w-2/3 animate-pulse rounded bg-[rgba(193,123,127,0.18)]" />
-                <div className="h-2.5 w-1/2 animate-pulse rounded bg-[rgba(193,123,127,0.12)]" />
-                <div className="h-2.5 w-3/5 animate-pulse rounded bg-[rgba(193,123,127,0.12)]" />
+      {/* Stable slot height keeps the footer from jumping while skeleton ↔ results swap (CLS). */}
+      <div
+        className="mt-4 min-h-[48rem] sm:min-h-[44rem] lg:min-h-[50rem]"
+        data-testid="halls-catalog-results-slot"
+      >
+        {status === "loading" ? (
+          <div
+            className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+            data-testid="halls-catalog-loading"
+            aria-busy="true"
+          >
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex h-full flex-col overflow-hidden rounded-xl border border-[var(--wesal-border)] bg-[var(--wesal-pink-soft)] shadow-[0_8px_20px_rgba(90,55,45,0.07)]"
+                aria-hidden="true"
+              >
+                <div className="aspect-[3/2] shrink-0 animate-pulse bg-[var(--wesal-pink)]" />
+                <div className="flex min-h-[8.75rem] flex-1 flex-col space-y-2 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="h-3.5 w-2/3 animate-pulse rounded bg-[rgba(193,123,127,0.18)]" />
+                    <div className="h-3 w-10 shrink-0 animate-pulse rounded bg-[rgba(193,123,127,0.12)]" />
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    <div className="h-3 w-24 animate-pulse rounded bg-[rgba(193,123,127,0.12)]" />
+                    <div className="h-3 w-20 animate-pulse rounded bg-[rgba(193,123,127,0.1)]" />
+                  </div>
+                  <div className="h-3 w-4/5 animate-pulse rounded bg-[rgba(193,123,127,0.1)]" />
+                  <div className="mt-auto flex items-end justify-between gap-2 pt-0.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <div className="h-5 w-14 animate-pulse rounded-full bg-[rgba(193,123,127,0.12)]" />
+                      <div className="h-5 w-16 animate-pulse rounded-full bg-[rgba(193,123,127,0.1)]" />
+                    </div>
+                    <div className="h-8 w-[4.5rem] shrink-0 animate-pulse rounded-lg bg-[rgba(193,123,127,0.14)]" />
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
+            ))}
+          </div>
+        ) : null}
 
-      {status === "ready" && visible.length > 0 ? (
-        <div
-          ref={gridRef}
-          className={`mt-4 grid scroll-mt-24 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${
-            isRefreshing ? "pointer-events-none opacity-60" : ""
-          }`}
-          aria-busy={isRefreshing}
-        >
-          {visible.map((hall, index) => (
-            <CatalogHallCard
-              key={hall.id}
-              hall={hall}
-              index={index}
-              showBookButton
-              compact
-              onOpen={() => setOpenHallId(hall.id)}
-            />
-          ))}
-        </div>
-      ) : null}
+        {status === "ready" && visible.length > 0 ? (
+          <div
+            ref={gridRef}
+            className={`grid scroll-mt-24 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${
+              isRefreshing ? "pointer-events-none opacity-60" : ""
+            }`}
+            aria-busy={isRefreshing}
+          >
+            {visible.map((hall, index) => (
+              <CatalogHallCard
+                key={hall.id}
+                hall={hall}
+                index={index}
+                showBookButton
+                compact
+                onOpen={() => setOpenHallId(hall.id)}
+              />
+            ))}
+          </div>
+        ) : null}
 
-      {status === "ready" && !error && visible.length === 0 ? (
-        <div
-          className="mt-7 rounded-xl border border-[var(--wesal-border)] bg-white px-5 py-8 text-center"
-          data-testid="halls-search-empty"
-        >
-          <p className="font-semibold text-[var(--wesal-text)]">
-            {hasActiveFilters
-              ? t("halls.catalog.emptyLocation")
-              : t("halls.catalog.emptyApproved")}
-          </p>
-          {hasActiveFilters ? null : (
-            <p className="mt-2 text-sm text-[var(--wesal-muted)]">
-              {t("halls.catalog.emptyLaterHint")}
+        {status === "ready" && !error && visible.length === 0 ? (
+          <div
+            className="rounded-xl border border-[var(--wesal-border)] bg-white px-5 py-8 text-center"
+            data-testid="halls-search-empty"
+          >
+            <p className="font-semibold text-[var(--wesal-text)]">
+              {hasActiveFilters
+                ? t("halls.catalog.emptyLocation")
+                : t("halls.catalog.emptyApproved")}
             </p>
-          )}
-          {hasActiveFilters ? (
-            <button
-              type="button"
-              className="btn-outline mt-5"
-              onClick={resetFilters}
-            >
-              {t("halls.catalog.resetFilters")}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+            {hasActiveFilters ? null : (
+              <p className="mt-2 text-sm text-[var(--wesal-muted)]">
+                {t("halls.catalog.emptyLaterHint")}
+              </p>
+            )}
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                className="btn-outline mt-5"
+                onClick={resetFilters}
+              >
+                {t("halls.catalog.resetFilters")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       {pagination && pageCount > 1 ? (
         <nav

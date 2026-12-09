@@ -30,30 +30,44 @@ export function useMessageAttachment(
   useEffect(() => {
     if (!requestKey || !scopedConversation || !scopedMessage) return;
 
+    const controller = new AbortController();
     let cancelled = false;
     let objectUrl: string | null = null;
+
+    const inactive = () => cancelled || controller.signal.aborted;
 
     void api
       .get<Blob>(attachmentRequestPath(scopedConversation, scopedMessage, rawUrl), {
         responseType: "blob",
         timeout: 15000,
+        signal: controller.signal,
       })
       .then(({ data }) => {
-        if (cancelled) return;
+        if (inactive()) return;
         if (!data || (typeof Blob !== "undefined" && data.size === 0)) {
-          setResult({ key: requestKey, url: null, status: "error" });
+          if (!inactive()) setResult({ key: requestKey, url: null, status: "error" });
           return;
         }
-        objectUrl = URL.createObjectURL(data);
+        if (inactive()) return;
+        const nextUrl = URL.createObjectURL(data);
+        if (inactive()) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+        objectUrl = nextUrl;
         setResult({ key: requestKey, url: objectUrl, status: "ready" });
       })
-      .catch(() => {
-        if (cancelled) return;
+      .catch((error: unknown) => {
+        if (inactive()) return;
+        if (typeof error === "object" && error !== null && "code" in error && error.code === "ERR_CANCELED") {
+          return;
+        }
         setResult({ key: requestKey, url: null, status: "error" });
       });
 
     return () => {
       cancelled = true;
+      controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [rawUrl, requestKey, scopedConversation, scopedMessage]);

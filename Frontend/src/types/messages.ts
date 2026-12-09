@@ -1,7 +1,3 @@
-import type { WesalRole } from "@/types/session";
-
-export type UserRole = Extract<WesalRole, "RegisteredUser" | "HallOwner" | "Admin">;
-
 export type Sender = {
   senderUserId: string;
   senderName: string;
@@ -11,10 +7,7 @@ export type InboxStatus = "idle" | "loading" | "empty" | "ready" | "error";
 
 export type ThreadStatus = "idle" | "loading" | "empty" | "ready" | "error";
 
-export type MessageDelivery = "sent" | "pending" | "failed";
-
-/** Derived from message content — chat API is text-only. */
-export type ChatMessageKind = "TEXT" | "IMAGE";
+type MessageDelivery = "sent" | "pending" | "failed";
 
 /** Mirrors backend ConversationKind (string or numeric from API). */
 export type ConversationKind = "HallBooking" | "AdminAccount" | "CustomerProvider" | string;
@@ -28,6 +21,9 @@ export type MessageContextCard = {
   contextOwnerUserId: string | null;
   contextItemAvailable: boolean | null;
 };
+
+/** Client-side intent from a successfully acknowledged content inquiry, not an API field. */
+export type ContentInquiryTarget = { kind: "post" | "offer"; id: string };
 
 export type ConversationSummary = {
   conversationId: string;

@@ -57,7 +57,12 @@ async function setup(page: Page, lang: Lang, initialText = texts[lang].multi) {
     if (path === "/offers/mine" || path === `/offers/profile/${owner}`) return json({ items: offers, totalCount: offers.length, totalPages: 1, pageSize: 12 });
     if (path === `/posts/${postId}` || path === `/posts/${createdId}`) return json(posts.find((row) => path.endsWith(row.id)));
     if (path === `/offers/${offerId}` || path === `/offers/${createdId}`) return json(offers.find((row) => path.endsWith(row.id)));
-    if (path === "/discover") return json({ items: [{ ...offers[0], contentType: "ProfessionalOffer", createdAt: "2029-01-01T00:00:00Z" }], totalCount: 1, totalPages: 1, pageSize: 12 });
+    if (path === "/discover") {
+      const items = url.searchParams.get("filter") === "Offers"
+        ? [{ ...offers[0], contentType: "ProfessionalOffer", createdAt: "2029-01-01T00:00:00Z" }]
+        : [{ ...posts[0], contentType: "Post" }];
+      return json({ items, pageNumber: Number(url.searchParams.get("page") ?? 1), totalCount: 1, totalPages: 1, pageSize: 12 });
+    }
     if (path.endsWith("/unread-count")) return json({ unreadCount: 0 });
     return json({ items: [], totalCount: 0 });
   });
@@ -156,8 +161,16 @@ for (const lang of ["ar", "en"] as const) {
     await exactMultiline(page.getByTestId("professional-offer-card").locator("p.line-clamp-3"), texts[lang].multi);
     await page.getByTestId(`professional-offer-open-${offerId}`).click();
     await exactMultiline(page.getByTestId("professional-offer-full-text"), texts[lang].multi);
-    await page.goto("/discover?filter=Offers");
-    await exactMultiline(page.getByTestId(`discover-offer-${offerId}`).locator("h3"), texts[lang].multi);
+    await page.goto("/posts-and-offers");
+    // Cards are previews; the complete paragraphs, including blank lines, belong to details.
+    await exactMultiline(page.getByTestId(`community-post-${postId}`).locator(".community-caption p"), texts[lang].multi);
+    const offerCard = page.getByTestId(`community-offer-${offerId}`);
+    await expect(offerCard.locator("h3")).toHaveText(texts[lang].multi.split("\n")[0]);
+    await offerCard.getByRole("button", { name: (lang === "ar" ? ar : en)["offers.card.viewDetails"], exact: true }).click();
+    await exactMultiline(page.getByTestId("professional-offer-full-text"), texts[lang].multi);
+    await page.keyboard.press("Escape");
+    await page.getByTestId(`community-post-${postId}`).locator(".community-caption").click();
+    await exactMultiline(page.locator('p.whitespace-pre-wrap').filter({ hasText: texts[lang].multi.split("\n")[0] }).first(), texts[lang].multi);
   });
 }
 

@@ -58,6 +58,8 @@ async function mount(page: Page, options: { total?: number; lang?: string; role?
   await page.evaluate(opts => Object.assign(window, { seedTotal: opts.total ?? 1, seedLang: opts.lang ?? "en", seedRole: opts.role ?? "Photographer", deferred: opts.deferred ?? false }), options);
   if (options.styled) { expect(styles).toContain("container-wesal"); await page.addStyleTag({ content: styles }); }
   await page.addScriptTag({ content: bundle });
+  // Script installation does not flush React effects or register the deferred API call.
+  await expect.poll(() => page.evaluate("requests.some(call => call.path === '/notifications' && call.params?.page === 1)")).toBe(true);
 }
 const feed = (page: Page) => page.getByTestId("platform-notifications-feed");
 const more = (page: Page) => page.getByTestId("notifications-load-more");
@@ -95,7 +97,7 @@ for (const recipient of recipients) for (const lang of ["ar", "en"]) {
 for (const recipient of recipients) {
   test(`${recipient.role}: missing or malformed conversation identifiers fall back to its inbox`, async ({ page }) => {
     await mount(page, { role: recipient.role, deferred: true });
-    await page.evaluate("requests[0].reject();rows[0].conversationId={bad:true};rows[0].targetId='not-a-guid';window.deferred=false");
+    await page.evaluate("requests.find(call=>call.path==='/notifications'&&call.params?.page===1).reject();rows[0].conversationId={bad:true};rows[0].targetId='not-a-guid';window.deferred=false");
     await page.getByTestId("notifications-retry").click();
     await page.getByTestId(`platform-notification-${id(1)}`).click();
     expect(await page.evaluate("opened")).toEqual([recipient.base]);
@@ -159,7 +161,7 @@ test("each service notification remains hidden from a different recipient role",
 
 test("already-read REST rows keep their read state and timestamp", async ({ page }) => {
   await mount(page, { deferred: true });
-  await page.evaluate("requests[0].reject();rows[0].isRead=true;rows[0].readAt='2020-02-01T00:00:00Z';window.deferred=false");
+  await page.evaluate("requests.find(call=>call.path==='/notifications'&&call.params?.page===1).reject();rows[0].isRead=true;rows[0].readAt='2020-02-01T00:00:00Z';window.deferred=false");
   await page.getByTestId("notifications-retry").click();
   await expect(page.getByTestId(`platform-notification-${id(1)}`)).toHaveAttribute("data-read", "true");
   expect(await page.evaluate("currentNotifications.items[0].created_at===rows[0].createdAt")).toBe(true);

@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useT } from "@/i18n";
 
 declare global {
@@ -54,11 +55,14 @@ export default function GoogleAuthButton({
   disabled?: boolean;
 }) {
   const t = useT();
+  const uiLang = useUiLang();
+  const googleLocale = uiLang === "ar" ? "ar" : "en";
   const [loaded, setLoaded] = useState(false);
   const [renderFailed, setRenderFailed] = useState(false);
   const [buttonHost, setButtonHost] = useState<HTMLDivElement | null>(null);
   const credentialHandler = useRef(onCredential);
   const renderedHost = useRef<HTMLDivElement | null>(null);
+  const renderedLocale = useRef<string | null>(null);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
   const label = t("auth.google.continueAria");
 
@@ -78,7 +82,14 @@ export default function GoogleAuthButton({
 
   useEffect(() => {
     if (!loaded || !clientId || !window.google) return;
-    if (!buttonHost || renderedHost.current === buttonHost) return;
+    if (!buttonHost) return;
+    if (
+      renderedHost.current === buttonHost &&
+      renderedLocale.current === googleLocale
+    ) {
+      return;
+    }
+    buttonHost.replaceChildren();
 
     try {
       window.google.accounts.id.initialize({
@@ -98,13 +109,14 @@ export default function GoogleAuthButton({
         shape: "rectangular",
         text: "continue_with",
         width: String(width),
-        locale: "ar",
+        locale: googleLocale,
       });
       renderedHost.current = buttonHost;
+      renderedLocale.current = googleLocale;
     } catch {
       queueMicrotask(() => setRenderFailed(true));
     }
-  }, [loaded, clientId, buttonHost]);
+  }, [loaded, clientId, buttonHost, googleLocale]);
 
   if (!clientId) {
     return (

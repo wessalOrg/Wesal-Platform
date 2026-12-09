@@ -1,7 +1,7 @@
 /** Backend AccountRequestReviewLimits.MaximumNotesLength */
 export const ADMIN_COORDINATOR_REQUEST_CHANGES_NOTES_MAX = 1000;
 
-export type AdminCoordinatorRequestChangesIssue = "required" | "tooLong";
+type AdminCoordinatorRequestChangesIssue = "required" | "tooLong";
 
 export function validateAdminCoordinatorRequestChangesNotes(
   notes: string,

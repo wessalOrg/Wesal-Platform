@@ -5,7 +5,7 @@ import type { HallRegion } from "@/types/hall";
  * Mirrors Backend RegionAddressCatalog so guests can filter without
  * GET /halls/catalog/addresses (that route requires auth).
  */
-export const DEFAULT_ADDRESSES_BY_OWNER_REGION: Record<OwnerHallRegion, string[]> = {
+const DEFAULT_ADDRESSES_BY_OWNER_REGION: Record<OwnerHallRegion, string[]> = {
   "North Gaza": ["جباليا", "بيت حانون", "بيت لاهيا", "النزلة", "عزبة بيت حانون"],
   Gaza: [
     "حي الشجاعية",
@@ -59,7 +59,7 @@ export const DEFAULT_ADDRESSES_BY_OWNER_REGION: Record<OwnerHallRegion, string[]
   ],
 };
 
-export const CATALOG_REGION_TO_OWNER: Record<Exclude<HallRegion, "all">, OwnerHallRegion> = {
+const CATALOG_REGION_TO_OWNER: Record<Exclude<HallRegion, "all">, OwnerHallRegion> = {
   north: "North Gaza",
   gaza: "Gaza",
   middle: "Middle Area",

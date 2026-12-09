@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { existsSync } from "node:fs";
+import { loadEnvConfig } from "@next/env";
+
+// next.config evaluates before some automatic env wiring; load .env* explicitly
+// so the local demo alias sees the same NEXT_PUBLIC_DEMO_MODE as the client bundle.
+loadEnvConfig(__dirname);
 
 const localDemoModule = path.resolve(__dirname, "src/lib/demo-auth.ts");
 const useLocalDemo = process.env.NODE_ENV === "development"
@@ -8,8 +13,11 @@ const useLocalDemo = process.env.NODE_ENV === "development"
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // Optional isolated production output for local audit handoff (unset = default .next).
+  distDir: process.env.WESAL_ISOLATED_DIST_DIR || ".next",
   turbopack: {
     root: path.resolve(__dirname),
+    // Keep a project-relative alias for Turbopack; webpack below uses the absolute path.
     resolveAlias: useLocalDemo ? { "@/lib/demo-login": "./src/lib/demo-auth.ts" } : {},
   },
   webpack(config) {

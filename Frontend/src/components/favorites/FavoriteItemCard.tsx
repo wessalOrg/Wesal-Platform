@@ -5,7 +5,7 @@ import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useT } from "@/i18n";
 import { formatOfferDate } from "@/lib/offer-format";
 
-export type FavoriteItemCardProps = {
+type FavoriteItemCardProps = {
   href: string;
   imageUrl: string | null;
   title: string;

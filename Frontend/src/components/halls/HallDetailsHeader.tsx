@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useT } from "@/i18n";
@@ -40,9 +40,19 @@ export default function HallDetailsHeader({
   const [copied, setCopied] = useState(false);
   const [shareBump, setShareBump] = useState(0);
   const [activeId, setActiveId] = useState(sections[0]?.id ?? "");
+  const copiedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     void hydrateSavedHallsFromServer();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current != null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
   }, []);
 
   const rating =
@@ -81,7 +91,11 @@ export default function HallDetailsHeader({
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (copiedTimerRef.current != null) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copiedTimerRef.current = null;
+      }, 2000);
     } catch {
       setCopied(false);
     }

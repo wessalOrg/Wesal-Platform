@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type DeleteHallErrorKind =
+type DeleteHallErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

@@ -70,7 +70,7 @@ export default function HallManagementPhotosSection({
         <div className="flex min-w-0 flex-col gap-3">
           <input
             ref={inputRef}
-            id="hall-mgmt-photos-add"
+            id="hall-mgmt-photos"
             type="file"
             accept={HALL_IMAGE_ACCEPT}
             multiple
@@ -85,7 +85,7 @@ export default function HallManagementPhotosSection({
 
           {hasPhotos ? (
             <ul
-              id="hall-mgmt-photos"
+              id="hall-mgmt-photos-list"
               className="owner-add-hall-photo-grid grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
               {existingPhotos.map((photo) => {
@@ -166,7 +166,7 @@ export default function HallManagementPhotosSection({
             </ul>
           ) : (
             <p
-              id="hall-mgmt-photos"
+              id="hall-mgmt-photos-empty"
               className="rounded-xl border-0 bg-white/50 px-3 py-4 text-sm text-[var(--wesal-muted)]"
               aria-invalid={photosError ? true : undefined}
             >

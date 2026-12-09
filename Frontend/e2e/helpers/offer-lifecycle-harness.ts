@@ -7,7 +7,7 @@ import ar from "../../src/i18n/messages/ar";
 export async function buildOfferLifecycleHarness(options: { owner?: boolean; language?: "ar" | "en" } = {}) {
   const language = options.language ?? "en";
   const mocks: Record<string, string> = {
-    "@/i18n": `const catalog=${JSON.stringify(language === "ar" ? ar : en)};export const useT=()=> (key,vars={})=>Object.entries(vars).reduce((s,[k,v])=>s.replaceAll('{'+k+'}',String(v)),catalog[key]??key);`,
+    "@/i18n": `const catalog=${JSON.stringify(language === "ar" ? ar : en)};export const t=(key,vars={})=>Object.entries(vars).reduce((s,[k,v])=>s.replaceAll('{'+k+'}',String(v)),catalog[key]??key);export const useT=()=>t;`,
     "@/components/layout/LanguageProvider": `export const useUiLang=()=>${JSON.stringify(language)};`,
     "@/components/auth/AuthProvider": `export const useAuth=()=>({session:{isAuthenticated:false}});`,
     "@/hooks/useAccountAccess": `export const useAccountAccess=()=>({ready:true,authenticated:${Boolean(options.owner)},userId:${options.owner ? "'pro-a'" : "null"},isAdmin:false});`,
@@ -24,6 +24,7 @@ export async function buildOfferLifecycleHarness(options: { owner?: boolean; lan
   const result = await build({
     stdin: { contents: `import React,{StrictMode,useState} from 'react';import {createRoot} from 'react-dom/client';
       import Discover from './src/components/discover/DiscoverPageView';
+      import Community from './src/components/community/PostsAndOffersView';
       import Profile from './src/components/professionals/ProfessionalPublicProfileView';
       import Manager from './src/components/offers/ProfessionalOffersManagePage';
       import Posts from './src/components/professionals/ProfessionalPostsManagePage';
@@ -40,7 +41,7 @@ export async function buildOfferLifecycleHarness(options: { owner?: boolean; lan
       function Harness(){const [id,setId]=useState('pro-a');const [shown,setShown]=useState(true);const mode=location.pathname.split('/').pop();
         return <><button id="switch" onClick={()=>setId(id==='pro-a'?'pro-b':'pro-a')}>Switch</button>
         <button id="unmount" onClick={()=>setShown(false)}>Unmount</button>{shown&&(
-        mode==='discover'?<Discover/>:mode==='profile'?<Profile userId={id}/>:mode==='manager'?<Manager/>:mode==='posts'?<Posts/>:
+        mode==='community'?<Community/>:mode==='discover'?<Discover/>:mode==='profile'?<Profile userId={id}/>:mode==='manager'?<Manager/>:mode==='posts'?<Posts/>:
         mode==='halls'?<Halls/>:mode==='section'?<HallSection hallId="hall-a"/>:mode==='banner'?<Banner hallId="hall-a"/>:
         mode==='detail-banner'?<DetailBanner hallId="hall-a"/>:mode==='profile-section'?<ProfileSection userId={id}/>:<Probe/>)}</>}
       createRoot(document.getElementById('root')).render(<StrictMode><Harness/></StrictMode>);`,

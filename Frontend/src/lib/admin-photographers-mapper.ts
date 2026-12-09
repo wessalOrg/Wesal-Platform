@@ -51,7 +51,7 @@ export function isAdminPhotographerFilter(
   );
 }
 
-export function mapAdminPhotographerRequestSummary(
+function mapAdminPhotographerRequestSummary(
   payload: unknown,
 ): AdminPhotographerRequestSummary | null {
   if (!payload || typeof payload !== "object") return null;

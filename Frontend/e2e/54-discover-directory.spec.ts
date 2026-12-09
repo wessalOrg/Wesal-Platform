@@ -131,7 +131,7 @@ test("partial All failure shows an error instead of an incomplete total and retr
 
 test("old offers URLs move to the dedicated posts and offers page", async ({ page }) => {
   const api = await mount(page, "?filter=Offers&offer=old-offer");
-  await expect.poll(() => page.evaluate("redirects[0]")).toBe("/posts-and-offers"); expect(api.calls).toHaveLength(0);
+  await expect.poll(() => page.evaluate("redirects[0]")).toBe("/posts-and-offers?offer=old-offer"); expect(api.calls).toHaveLength(0);
 });
 
 for (const lang of ["ar", "en"]) for (const width of [390, 1366]) test(`${lang} ${width}px: only directory filters and responsive cards`, async ({ page }) => {

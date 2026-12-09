@@ -2,7 +2,7 @@
 
 import { useT } from "@/i18n";
 
-export type InsightsHallOption = {
+type InsightsHallOption = {
   id: string;
   name: string;
 };

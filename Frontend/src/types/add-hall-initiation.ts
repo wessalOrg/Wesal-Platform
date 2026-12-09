@@ -2,13 +2,13 @@
  * Result of POST owner Add Hall initiation (US-OWNER-03).
  * Identity comes from the auth token — no client-controlled owner id.
  */
-export type AddHallInitiationSuccess = {
+type AddHallInitiationSuccess = {
   status: "allowed";
   /** Present only when the backend returns a flow/session identifier. */
   initiationId: string | null;
 };
 
-export type AddHallInitiationBlocked = {
+type AddHallInitiationBlocked = {
   status: "blocked";
   message: string;
   code: string | null;

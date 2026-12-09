@@ -1,6 +1,6 @@
 export type HallSubscriptionStatus = "active" | "unpaid" | "expired" | "locked";
 
-export type HallSubscriptionBillingKind = "next" | "expiration" | "generic";
+type HallSubscriptionBillingKind = "next" | "expiration" | "generic";
 
 export type HallSubscriptionBilling = {
   kind: HallSubscriptionBillingKind;

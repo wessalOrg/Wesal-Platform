@@ -15,8 +15,9 @@ import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { useAdminChat } from "@/hooks/useAdminChat";
 import { useT } from "@/i18n";
+import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
-import { findThreadContextCard } from "@/lib/conversation-mapper";
+import { useConversationContext } from "@/hooks/useConversationContext";
 import { isOwnerAdminConversation, ownerConversationTitle } from "@/lib/owner-admin-conversation";
 import {
   conversationHallLabel,
@@ -33,7 +34,7 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
   const t = useT();
   const lang = useUiLang();
   const promptAttach = useSearchParams().get("attach") === "1";
-  const { ready, authenticated, isHallOwner, isAdmin } = useAccountAccess();
+  const { ready, authenticated, isHallOwner, isAdmin, isProfessional } = useAccountAccess();
   const {
     selectedId,
     canUseMessaging,
@@ -69,9 +70,10 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
   }, [authenticated, initialConversationId, selectConversation]);
 
   const selected = conversations.find((item) => item.conversationId === selectedId) ?? null;
+  const peerRole = useConversationPeerRole(selected);
   const showThread = Boolean(selectedId);
   const adminAccountThread = selected ? isAdminAccountConversation(selected) : false;
-  const inquiryContext = findThreadContextCard(thread?.messages);
+  const inquiryContext = useConversationContext(selectedId, thread?.messages);
   const threadTitle = selected
     ? isHallOwner
       ? ownerConversationTitle(selected, lang)
@@ -92,6 +94,9 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
     viewerIsHallOwner: isHallOwner,
     viewerIsAdmin: isAdmin,
     peerIsAdmin: adminAccountThread || Boolean(selected && isOwnerAdminConversation(selected)),
+    peerIsCustomer: isProfessional && selected?.kind === "CustomerProvider",
+    peerIsProvider: !isProfessional && selected?.kind === "CustomerProvider",
+    peerRole,
   });
 
   if (!ready) {
@@ -174,7 +179,7 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
                     {inquiryContext ? (
                       <ProductInquiryCard
                         context={inquiryContext}
-                        variant={inquiryContext.contextPostId ? "panel" : "inline"}
+                        variant="compact"
                       />
                     ) : null}
                   </>

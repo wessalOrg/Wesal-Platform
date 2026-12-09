@@ -1,15 +1,12 @@
 /** Backend account types accepted by POST /auth/register (US-REG-01). */
-export const ACCOUNT_TYPES = [
-  "RegularUser",
-  "HallOwner",
-  "EventCoordinator",
-  "Photographer",
-] as const;
-
-export type AccountType = (typeof ACCOUNT_TYPES)[number];
+export type AccountType =
+  | "RegularUser"
+  | "HallOwner"
+  | "EventCoordinator"
+  | "Photographer";
 
 /** Default selection on the register type toggle (hall seeker). */
-export const DEFAULT_ACCOUNT_TYPE: AccountType = "RegularUser";
+const DEFAULT_ACCOUNT_TYPE: AccountType = "RegularUser";
 
 const STORAGE_KEY = "wesal_register_account_type";
 
@@ -51,7 +48,7 @@ export function accountTypeFromQueryType(type?: string | null): AccountType | nu
   return null;
 }
 
-export function parseAccountType(value?: string | null): AccountType | null {
+function parseAccountType(value?: string | null): AccountType | null {
   if (!value) return null;
   if (isAccountType(value)) return value;
   const lower = value.toLowerCase();

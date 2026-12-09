@@ -25,7 +25,7 @@ import {
 } from "@/lib/owner-publication-ui";
 import type { HallBookingNotification } from "@/types/hall-notifications";
 
-export type ResponsiveScheduleCardProps = {
+type ResponsiveScheduleCardProps = {
   booking: HallBookingNotification;
   publishing?: boolean;
   deleting?: boolean;

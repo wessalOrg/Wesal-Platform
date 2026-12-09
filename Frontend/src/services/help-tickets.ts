@@ -27,7 +27,7 @@ async function withTransientRetry<T>(operation: () => Promise<T>, attempts = 2):
   throw lastError;
 }
 
-export type HelpSubmitErrorKind = "auth" | "network" | "server" | "unknown";
+type HelpSubmitErrorKind = "auth" | "network" | "server" | "unknown";
 
 /** Why a Help Center write failed, so the UI can guide the user instead of a blind retry. */
 export function classifyHelpSubmitError(error: unknown): HelpSubmitErrorKind {
@@ -166,11 +166,6 @@ export async function fetchAllHelpTickets(pageSize = 100): Promise<HelpTicket[]>
   return (Array.isArray(data?.items) ? data.items : [])
     .map(mapHelpTicket)
     .filter((ticket): ticket is HelpTicket => Boolean(ticket));
-}
-
-/** Conversations (distinct askers) with at least one question no Admin has opened yet. */
-export async function fetchUnreadHelpConversationCount(): Promise<number | null> {
-  return countUnreadHelpConversations(await fetchAdminHelpTicketPage());
 }
 
 export async function submitHelpTicket(input: {

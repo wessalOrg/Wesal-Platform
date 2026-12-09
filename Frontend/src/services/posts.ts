@@ -1,7 +1,7 @@
 import api from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { resolveOfferMediaUrl } from "@/lib/offer-format";
-import type { PagedResult, Post, PostImage } from "@/types/posts";
+import type { Post, PostImage } from "@/types/posts";
 
 export const POSTS_PATH = "/posts";
 
@@ -47,19 +47,6 @@ type ApiPost = {
   UpdatedAt?: string | null;
   images?: ApiImage[] | null;
   Images?: ApiImage[] | null;
-};
-
-type ApiPaged = {
-  items?: ApiPost[] | null;
-  Items?: ApiPost[] | null;
-  pageNumber?: number;
-  PageNumber?: number;
-  pageSize?: number;
-  PageSize?: number;
-  totalCount?: number;
-  TotalCount?: number;
-  totalPages?: number;
-  TotalPages?: number;
 };
 
 function asText(value: unknown): string {
@@ -122,20 +109,6 @@ export function mapPost(raw: ApiPost | null | undefined): Post | null {
   };
 }
 
-function mapPaged(data: ApiPaged | null | undefined): PagedResult<Post> {
-  const rows = data?.items ?? data?.Items ?? [];
-  const items = Array.isArray(rows)
-    ? rows.map(mapPost).filter((row): row is Post => Boolean(row))
-    : [];
-  const pageNumber = asNumber(data?.pageNumber ?? data?.PageNumber) ?? 1;
-  const pageSize = asNumber(data?.pageSize ?? data?.PageSize) ?? items.length;
-  const totalCount = asNumber(data?.totalCount ?? data?.TotalCount) ?? items.length;
-  const totalPages =
-    asNumber(data?.totalPages ?? data?.TotalPages) ??
-    (pageSize > 0 ? Math.ceil(totalCount / pageSize) : 0);
-  return { items, pageNumber, pageSize, totalCount, totalPages };
-}
-
 /** GET /posts/{postId} — records a view on success. */
 export async function fetchPost(postId: string): Promise<Post> {
   try {
@@ -146,27 +119,6 @@ export async function fetchPost(postId: string): Promise<Post> {
     const mapped = mapPost(data);
     if (!mapped) throw new ApiError("posts.errors.notFound", 404);
     return mapped;
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-    throw new ApiError(
-      err instanceof Error ? err.message : "posts.errors.loadFailed",
-      0,
-    );
-  }
-}
-
-/** GET /posts/profile/{userId} */
-export async function fetchProfilePosts(
-  userId: string,
-  page = 1,
-  pageSize = 20,
-): Promise<PagedResult<Post>> {
-  try {
-    const { data } = await api.get<ApiPaged>(
-      `${POSTS_PATH}/profile/${encodeURIComponent(userId)}`,
-      { params: { page, pageSize }, timeout: 15000 },
-    );
-    return mapPaged(data);
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError(

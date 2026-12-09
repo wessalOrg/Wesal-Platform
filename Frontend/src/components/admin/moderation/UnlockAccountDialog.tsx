@@ -5,7 +5,7 @@ import MabroukFigure from "@/components/brand/MabroukFigure";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
-export type UnlockAccountTarget = {
+type UnlockAccountTarget = {
   userId: string;
   displayName: string;
   roleLabel: string;
@@ -41,7 +41,7 @@ export default function UnlockAccountDialog({
   useEffect(() => {
     if (!open) return;
     lockBodyScroll();
-    window.setTimeout(() => confirmRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => confirmRef.current?.focus(), 40);
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -69,6 +69,7 @@ export default function UnlockAccountDialog({
 
     document.addEventListener("keydown", onKey, true);
     return () => {
+      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey, true);
       unlockBodyScroll();
     };

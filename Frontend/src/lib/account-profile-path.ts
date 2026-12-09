@@ -21,7 +21,7 @@ export const PHOTOGRAPHER_SETUP_PATH = "/register/photographer-setup";
 export const REGULAR_PROFILE_PATH = "/profile";
 
 /** Regular User messages. */
-export const REGULAR_MESSAGES_PATH = `${REGULAR_PROFILE_PATH}/messages`;
+const REGULAR_MESSAGES_PATH = `${REGULAR_PROFILE_PATH}/messages`;
 
 /** Professional ↔ Admin messages deep-link (`contact=admin` opens the Admin tab). */
 export function professionalAdminMessagesPath(
@@ -234,7 +234,7 @@ export function resolveRoleSetupPath(
   return null;
 }
 
-export function isHallOwnerManagementPath(pathname: string): boolean {
+function isHallOwnerManagementPath(pathname: string): boolean {
   return (
     pathname === HALL_OWNER_MANAGEMENT_PATH ||
     pathname.startsWith(`${HALL_OWNER_MANAGEMENT_PATH}/`)

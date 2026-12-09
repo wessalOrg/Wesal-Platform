@@ -1,7 +1,5 @@
 import api from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
-import { mapProfessionalProfileContentItem } from "@/lib/professional-profile-mapper";
-import type { ProfessionalProfileContentItem } from "@/types/professional-profile";
 
 const UPLOAD_TIMEOUT_MS = 60_000;
 
@@ -12,13 +10,13 @@ function stripFormContentType(body: unknown, headers: Record<string, unknown>) {
   return body;
 }
 
-export type CreateProfessionalPostInput = {
+type CreateProfessionalPostInput = {
   content: string;
   price: number | null;
   images: File[];
 };
 
-export type UpdateProfessionalPostInput = {
+type UpdateProfessionalPostInput = {
   content: string;
   price: number | null;
   /** When true, only keepImageIds are retained and new images are appended. */
@@ -78,19 +76,6 @@ export async function updateProfessionalPost(
     if (error instanceof ApiError) throw error;
     throw new ApiError("professionals.posts.errors.updateFailed", 0);
   }
-}
-
-/** GET /api/v1/posts/{postId} */
-export async function fetchProfessionalPost(
-  postId: string,
-): Promise<ProfessionalProfileContentItem> {
-  const { data } = await api.get<unknown>(
-    `/posts/${encodeURIComponent(postId)}`,
-    { timeout: 10000 },
-  );
-  const mapped = mapProfessionalProfileContentItem(data);
-  if (!mapped) throw new ApiError("professionals.posts.errors.loadFailed", 0);
-  return mapped;
 }
 
 function readCreatedId(payload: unknown): string | null {

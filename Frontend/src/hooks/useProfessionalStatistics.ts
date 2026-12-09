@@ -8,7 +8,7 @@ import { fetchMyStatistics } from "@/services/statistics";
 import type { OwnerStatistics } from "@/types/statistics";
 import { useAuthenticatedRequestScope } from "@/hooks/useAuthenticatedRequestScope";
 
-export type ProfessionalStatisticsState = {
+type ProfessionalStatisticsState = {
   status: "loading" | "ready" | "error" | "forbidden";
   stats: OwnerStatistics | null;
   errorKey: string | null;

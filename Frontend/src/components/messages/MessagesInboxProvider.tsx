@@ -21,20 +21,21 @@ import { canAccessMessaging } from "@/lib/hall-access";
 import { useMessageDrafts } from "@/hooks/useMessageDrafts";
 import { useThreadDeliverySync } from "@/hooks/useThreadDeliverySync";
 import { getCurrentUserId, isSameUserId } from "@/lib/current-user";
+import { clearConversationContext, leaveConversationContext } from "@/lib/conversation-context";
 import {
-  readAuthenticatedAccount, serverAuthenticatedAccount, subscribeAuthenticatedAccount,
+  isCurrentAuthenticatedAccount, readAuthenticatedAccount, serverAuthenticatedAccount, subscribeAuthenticatedAccount,
 } from "@/lib/authenticated-account";
 import {
-  applyUnreadCount as applySharedUnreadSnapshot,
-  refreshUnreadCount,
-} from "@/hooks/useUnreadCount";
+  isConversationActivelyViewed, readConversationViewing,
+  subscribeConversationRead, subscribeConversationViewing,
+} from "@/lib/conversation-viewing";
 import { applyBookingAcceptanceFromMessage } from "@/lib/apply-booking-acceptance-from-message";
 import { applyBookingRejectionFromMessage } from "@/lib/apply-booking-rejection-from-message";
-import { markConversationAsRead } from "@/services/conversations";
+import { createMessageDeliveryLedger } from "@/lib/message-delivery-ledger";
 import {
-  markConversationReadOnHub,
   setConversationOpen,
   subscribeIncomingMessages,
+  subscribeConversationReconnect,
   subscribeUnreadCounts,
 } from "@/services/conversation-realtime";
 import type { InboxPagination } from "@/components/messages/ConversationPagination";
@@ -84,10 +85,12 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
   const [refreshEpoch, setRefreshEpoch] = useState(0);
   const [seenPathname, setSeenPathname] = useState(pathname);
   const [seenOwnerKey, setSeenOwnerKey] = useState<string | null>(ownerKey);
+  const [seenAccount, setSeenAccount] = useState(realtimeAccount);
   const { draftFor, setDraft: persistDraft, restoreDraft } = useMessageDrafts(ownerKey);
 
-  if (ownerKey !== seenOwnerKey) {
+  if (ownerKey !== seenOwnerKey || realtimeAccount !== seenAccount) {
     setSeenOwnerKey(ownerKey);
+    setSeenAccount(realtimeAccount);
     setIsOpen(false);
     setSelectedId(null);
     setRefreshEpoch(0);
@@ -98,7 +101,7 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     if (isOpen) setIsOpen(false);
   }
 
-  const sessionReady = ownerKey === seenOwnerKey;
+  const sessionReady = ownerKey === seenOwnerKey && realtimeAccount === seenAccount;
   const isEmbeddedInbox =
     pathname === "/profile/messages" ||
     pathname.startsWith("/profile/messages/") ||
@@ -108,6 +111,10 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     pathname.startsWith("/admin/messages/");
   const isMessagesRoute = pathname === "/messages" || pathname.startsWith("/messages/");
   const inboxActive = Boolean(sessionReady && ownerKey && (isOpen || isEmbeddedInbox || isMessagesRoute));
+  useEffect(() => {
+    if (!inboxActive) clearConversationContext(realtimeAccount);
+  }, [inboxActive, realtimeAccount]);
+  useEffect(() => () => clearConversationContext(realtimeAccount), [realtimeAccount]);
   const inbox = useInboxConversations(ownerKey, inboxActive, includeAdminAccount);
   const selectedConversation =
     inbox.conversations.find((item) => item.conversationId === selectedId) ?? null;
@@ -132,19 +139,26 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
   const markLocalRead = inbox.markLocalRead;
   const refreshInbox = inbox.refresh;
   const ensureConversation = inbox.ensureConversation;
-
-  // 13.5 — tell the hub the actively viewed conversation only (suppresses alerts / unread).
-  // Closing the floating inbox or leaving messages routes must clear hub presence.
   useEffect(() => {
-    if (!sessionReady || !ownerKey || !realtimeAccount || !inboxActive || !selectedId) {
-      setConversationOpen(null);
-      return;
-    }
-    setConversationOpen(selectedId);
-    return () => {
-      setConversationOpen(null);
+    if (!sessionReady || !ownerKey || !realtimeAccount) return;
+    return subscribeConversationReconnect(refreshInbox);
+  }, [sessionReady, ownerKey, realtimeAccount, refreshInbox]);
+
+  // Presence follows the actual rendered thread, including visibility changes before React effects run.
+  useEffect(() => {
+    const sync = () => {
+      const view = readConversationViewing();
+      setConversationOpen(view.account && view.conversationId && isConversationActivelyViewed(view.conversationId, view.account)
+        ? view.conversationId : null);
     };
-  }, [realtimeAccount, sessionReady, ownerKey, inboxActive, selectedId]);
+    sync();
+    const unsubscribe = subscribeConversationViewing(sync);
+    return () => { unsubscribe(); setConversationOpen(null); };
+  }, []);
+
+  useEffect(() => subscribeConversationRead((account, conversationId) => {
+    if (account === realtimeAccount && isConversationActivelyViewed(conversationId, account)) markLocalRead(conversationId);
+  }), [markLocalRead, realtimeAccount]);
 
   // Keep inbox list + badge synced for every incoming message (including closed threads).
   useEffect(() => {
@@ -152,24 +166,16 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     return subscribeIncomingMessages((payload) => {
       if (!payload?.conversationId || !payload.message) return;
       const own = isSameUserId(payload.message.senderUserId, currentUserId);
-      const viewing = selectedId === payload.conversationId;
-      if (!viewing) {
-        applyPreview(
-          payload.conversationId,
-          payload.message.content,
-          payload.message.sentAt,
-          !own,
-          Boolean(payload.message.hasAttachment),
-        );
-      }
-      if (typeof payload.totalUnreadCount === "number") {
-        applySharedUnreadSnapshot(payload.totalUnreadCount);
-      } else if (!own && !viewing) {
-        void refreshUnreadCount();
-      }
-      if (typeof payload.unreadMessageCount === "number") {
-        applyUnreadCount(payload.conversationId, payload.unreadMessageCount);
-      }
+      const viewing = isConversationActivelyViewed(payload.conversationId, realtimeAccount);
+      applyPreview(
+        payload.conversationId,
+        payload.message.content,
+        payload.message.sentAt,
+        viewing ? false : own ? null : true,
+        Boolean(payload.message.hasAttachment),
+        payload.message.id ?? "",
+        payload.unreadMessageCount,
+      );
     });
   }, [
     applyPreview,
@@ -177,49 +183,31 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     realtimeAccount,
     currentUserId,
     ownerKey,
-    selectedId,
     sessionReady,
   ]);
 
   useEffect(() => {
     if (!sessionReady || !ownerKey || !realtimeAccount) return;
     return subscribeUnreadCounts((payload) => {
-      if (typeof payload.totalUnreadCount === "number") {
-        applySharedUnreadSnapshot(payload.totalUnreadCount);
-      } else {
-        void refreshUnreadCount();
-      }
       if (payload.conversationId != null && typeof payload.unreadMessageCount === "number") {
-        applyUnreadCount(payload.conversationId, payload.unreadMessageCount);
+        applyUnreadCount(payload.conversationId, isConversationActivelyViewed(payload.conversationId, realtimeAccount) ? 0 : payload.unreadMessageCount);
       }
     });
   }, [applyUnreadCount, realtimeAccount, ownerKey, sessionReady]);
 
   useConversationRealtime(
-    sessionReady && ownerKey && threadFetchEnabled ? selectedId : null,
+    sessionReady && ownerKey && threadFetchEnabled && inboxActive ? selectedId : null,
     ownerKey,
     (payload) => {
       if (!payload?.conversationId || !payload.message) return;
       applyIncoming(payload.message, payload.conversationId);
-      applyPreview(
-        payload.conversationId,
-        payload.message.content,
-        payload.message.sentAt,
-        false,
-        Boolean(payload.message.hasAttachment),
-      );
-      applyBookingRejectionFromMessage(payload.message.content);
-      applyBookingAcceptanceFromMessage(
-        payload.message.content,
-        "",
-        payload.conversationId,
-      );
-      void markConversationAsRead(payload.conversationId)
-        .then(() => markConversationReadOnHub(payload.conversationId))
-        .catch(() => undefined);
     },
   );
 
+  const deliverySeedIds = useMemo(
+    () => threadState.thread?.messages.map((message) => message.id) ?? null,
+    [threadState.thread],
+  );
   useThreadDeliverySync(
     sessionReady && ownerKey && threadFetchEnabled && inboxActive ? selectedId : null,
     ownerKey,
@@ -231,68 +219,52 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
         conversationId,
         message.content,
         message.sentAt,
-        false,
+        isConversationActivelyViewed(conversationId, realtimeAccount) ? false
+          : isSameUserId(message.senderUserId, currentUserId) ? null : true,
         Boolean(message.hasAttachment),
+        message.id ?? "",
       );
-      applyBookingRejectionFromMessage(message.content);
-      applyBookingAcceptanceFromMessage(message.content, "", conversationId);
-      void markConversationAsRead(conversationId)
-        .then(() => markConversationReadOnHub(conversationId))
-        .catch(() => undefined);
     },
+    deliverySeedIds,
   );
 
-  // Mark the open conversation as read, then revalidate the shared unread badge.
+  const bookingDeliveries = useMemo(() => ({ account: realtimeAccount, ledger: createMessageDeliveryLedger() }), [realtimeAccount]);
   useEffect(() => {
-    if (!ownerKey || !selectedId || !threadFetchEnabled || !inboxActive) return;
-    if (threadState.status !== "ready" && threadState.status !== "empty") return;
-
-    let cancelled = false;
-    void markConversationAsRead(selectedId)
-      .then(() => {
-        markConversationReadOnHub(selectedId);
-        if (!cancelled) return refreshUnreadCount();
-      })
-      .catch(() => {
-        // Non-critical — navigation/thread stay usable if mark-read fails.
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ownerKey, selectedId, threadFetchEnabled, inboxActive, threadState.status]);
-
-  useEffect(() => {
+    if (!isCurrentAuthenticatedAccount(bookingDeliveries.account)) return;
     const thread = threadState.thread;
+    if (!thread) return;
     const hallName = thread?.hallName ?? "";
     for (const message of thread?.messages ?? []) {
+      // Live, polling and initial REST history converge here. Rendering history
+      // again must not emit duplicate booking-domain notifications.
+      if (bookingDeliveries.ledger.accept(thread.conversationId, message.id) !== "new") continue;
       applyBookingRejectionFromMessage(message.content, hallName);
       applyBookingAcceptanceFromMessage(message.content, hallName, thread?.conversationId);
     }
-  }, [threadState.thread]);
+  }, [threadState.thread, bookingDeliveries]);
 
   const closeInbox = useCallback(() => {
     setIsOpen(false);
   }, []);
 
   const selectConversation = useCallback((conversationId: string | null) => {
+    leaveConversationContext(realtimeAccount, conversationId);
     setSelectedId(conversationId);
-    if (conversationId) markLocalRead(conversationId);
-  }, [markLocalRead]);
+  }, [realtimeAccount]);
 
   const openInbox = useCallback(
     (conversationId?: string, draft?: string) => {
       if (!canUseMessaging) return;
       if (conversationId) {
+        leaveConversationContext(realtimeAccount, conversationId);
         setSelectedId(conversationId);
-        markLocalRead(conversationId);
         if (draft?.trim()) persistDraft(conversationId, draft.trim());
       }
       setIsOpen(true);
       setRefreshEpoch((n) => n + 1);
       refreshInbox();
     },
-    [canUseMessaging, markLocalRead, persistDraft, refreshInbox],
+    [canUseMessaging, persistDraft, refreshInbox, realtimeAccount],
   );
 
   const toggleInbox = useCallback(() => {

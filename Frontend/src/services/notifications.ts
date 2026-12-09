@@ -3,7 +3,11 @@ import { getAccessToken } from "@/lib/auth-token";
 import { isDemoModeEnabled } from "@/lib/demo-mode";
 import { mapServerNotification } from "@/lib/platform-notification-mapper";
 import { resolveNotificationActionUrl } from "@/lib/platform-notification-routes";
+import { getStoredAuth } from "@/lib/auth-storage";
+import { roleFromAccountSignals } from "@/lib/account-role";
+import type { WesalRole } from "@/types/session";
 import type { PlatformNotification } from "@/types/platform-notification";
+import { ApiError } from "@/lib/api-error";
 
 /**
  * The durable notifications inbox (`GET /notifications`). Demo/stub login has no server
@@ -52,7 +56,7 @@ type ApiPagedUserNotifications = {
   hasNextPage?: boolean;
 };
 
-export type NotificationPage = {
+type NotificationPage = {
   items: PlatformNotification[];
   pageNumber: number;
   pageSize: number;
@@ -62,7 +66,7 @@ export type NotificationPage = {
   hasNextPage: boolean;
 };
 
-function mapInboxItem(item: ApiUserNotification): PlatformNotification | null {
+function mapInboxItem(item: ApiUserNotification, recipientRole?: WesalRole | null): PlatformNotification | null {
   if (!item || typeof item !== "object") return null;
   const id = String(item.id ?? "").trim();
   if (!id) return null;
@@ -79,7 +83,7 @@ function mapInboxItem(item: ApiUserNotification): PlatformNotification | null {
     senderAvatarUrl: item.senderAvatarUrl ?? item.SenderAvatarUrl,
     messagePreview: item.messagePreview ?? item.MessagePreview,
     messageCount: item.messageCount ?? item.MessageCount,
-  });
+  }, recipientRole);
   if (!mapped) return null;
 
   return {
@@ -112,6 +116,8 @@ export async function fetchServerNotifications(
   pageSize = 40,
   signal?: AbortSignal,
 ): Promise<NotificationPage> {
+  const user = getStoredAuth()?.user;
+  const recipientRole = roleFromAccountSignals(user?.role, user?.accountType);
   const { data } = await api.get<ApiPagedUserNotifications>("/notifications", {
     params: { page, pageSize },
     timeout: 8000,
@@ -125,7 +131,7 @@ export async function fetchServerNotifications(
       typeof data.hasPreviousPage !== "boolean" || typeof data.hasNextPage !== "boolean") {
     throw new Error("Invalid notifications pagination response.");
   }
-  return { items: data.items.map(mapInboxItem).filter((item): item is PlatformNotification => Boolean(item)),
+  return { items: data.items.map(item => mapInboxItem(item, recipientRole)).filter((item): item is PlatformNotification => Boolean(item)),
     pageNumber: data.pageNumber!, pageSize: data.pageSize!, totalCount: data.totalCount!,
     totalPages: data.totalPages!, hasPreviousPage: data.hasPreviousPage, hasNextPage: data.hasNextPage };
 }
@@ -144,11 +150,15 @@ export async function fetchNotificationsUnreadCount(signal?: AbortSignal): Promi
     timeout: 8000,
     signal,
   });
-  if (typeof data === "number" && Number.isFinite(data)) return Math.max(0, data);
-  if (data && typeof data === "object") {
+  let count: unknown = data;
+  if (data && typeof data === "object" && !Array.isArray(data)) {
     const root = data as { count?: unknown; Count?: unknown; unreadCount?: unknown; UnreadCount?: unknown };
-    const raw = root.count ?? root.Count ?? root.unreadCount ?? root.UnreadCount;
-    if (typeof raw === "number" && Number.isFinite(raw)) return Math.max(0, raw);
+    count = root.count ?? root.Count ?? root.unreadCount ?? root.UnreadCount;
   }
-  return 0;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+    // A malformed success must follow the existing failure path, preserving the
+    // session store's last authoritative value (or its initial unknown state).
+    throw new ApiError("Invalid notification unread count", 502);
+  }
+  return count;
 }

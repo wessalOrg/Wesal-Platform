@@ -177,7 +177,7 @@ export async function mockSendAttachment(
     delivery: "sent",
     hasAttachment: true,
     attachmentFileName: file.name,
-    localPreviewUrl: URL.createObjectURL(file),
+    localPreviewFile: file,
   };
   thread.messages = [...thread.messages, message];
   sentByClientId.set(clientRequestId, message);

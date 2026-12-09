@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import ConversationInquiryFeedback from "@/components/messages/ConversationInquiryFeedback";
 import { useStartContentConversation } from "@/hooks/useStartContentConversation";
 import { useT } from "@/i18n";
 import { fetchPostShareLink, recordPostShare } from "@/services/posts";
@@ -25,7 +26,9 @@ export default function PostActionsMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [copyBusy, setCopyBusy] = useState(false);
-  const { start, starting, error } = useStartContentConversation();
+  const { start, starting: busy, error: failure, retry, inquiryKey } = useStartContentConversation();
+  const starting = busy && inquiryKey === `post:${postId}`;
+  const error = inquiryKey === `post:${postId}` ? failure : null;
 
   useEffect(() => {
     if (!open) return;
@@ -64,6 +67,7 @@ export default function PostActionsMenu({
       <button
         type="button"
         className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--wesal-border)] text-[var(--wesal-muted)] transition hover:border-[var(--wesal-maroon)] hover:text-[var(--wesal-maroon)]"
+        aria-busy={starting}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -119,11 +123,7 @@ export default function PostActionsMenu({
           ) : null}
         </div>
       ) : null}
-      {error ? (
-        <p className="absolute end-0 top-[calc(100%+0.35rem)] z-20 w-max max-w-[16rem] rounded-lg bg-white px-2 py-1 text-[0.7rem] text-[#b42318] shadow" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <ConversationInquiryFeedback pending={starting} error={error} onRetry={() => { void retry(); }} />
     </div>
   );
 }

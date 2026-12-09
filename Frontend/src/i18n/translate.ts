@@ -1,7 +1,7 @@
 import ar from "@/i18n/messages/ar";
 import en from "@/i18n/messages/en";
 import type { MessageParams, UiLang } from "@/i18n/types";
-import { DEFAULT_UI_LANG, getStoredUiLang, isUiLang } from "@/lib/language";
+import { DEFAULT_UI_LANG, getStoredUiLang } from "@/lib/language";
 
 const catalogs = {
   ar,
@@ -41,10 +41,6 @@ export function t(key: string, params?: MessageParams): string {
     return translate(key, DEFAULT_UI_LANG, params);
   }
   return translate(key, getStoredUiLang(), params);
-}
-
-export function resolveUiLang(value?: string | null): UiLang {
-  return isUiLang(value) ? value : DEFAULT_UI_LANG;
 }
 
 export { catalogs };

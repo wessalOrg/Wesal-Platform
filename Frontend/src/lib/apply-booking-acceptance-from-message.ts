@@ -9,7 +9,7 @@ import {
 const APPROVAL_DEPOSIT =
   /(?:عربون(?:\s+قدره)?|deposit(?: payment notice)?(?: of)?)\s*(?:والذي هو\s*)?["“”]?\s*([\d]+(?:[.,]\d+)?)\s*["“”]?\s*(?:شيكل|ILS)?/i;
 
-export function parseBookingApprovalDeposit(content: string): number | null {
+function parseBookingApprovalDeposit(content: string): number | null {
   const match = APPROVAL_DEPOSIT.exec((content ?? "").trim());
   if (!match) return null;
   return parseDepositAmount(match[1].replace(",", "."));

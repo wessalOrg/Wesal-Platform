@@ -1,4 +1,4 @@
-export type ChatWhatsAppSegment =
+type ChatWhatsAppSegment =
   | { type: "text"; value: string }
   | { type: "whatsapp"; href: string; label: string };
 

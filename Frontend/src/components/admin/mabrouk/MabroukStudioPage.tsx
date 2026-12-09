@@ -6,7 +6,7 @@ import MabroukSimulatorPage from "@/components/admin/mabrouk/MabroukSimulatorPag
 import MabroukUnansweredPage from "@/components/admin/mabrouk/MabroukUnansweredPage";
 import MabroukStudioFrame from "@/components/admin/mabrouk/MabroukStudioFrame";
 
-export type MabroukStudioSection = "overview" | "knowledge" | "unanswered" | "simulator" | "analytics" | "history";
+type MabroukStudioSection = "overview" | "knowledge" | "unanswered" | "simulator" | "analytics" | "history";
 
 export default function MabroukStudioPage({ section, simulatorQuestion = "" }: { section: MabroukStudioSection; simulatorQuestion?: string }) {
   const content = {

@@ -8,7 +8,7 @@ import { pickOwnerAdminConversation } from "@/lib/owner-admin-conversation";
 import { fetchConversationThread, fetchInboxConversations } from "@/services/conversations";
 import type { ConversationSummary } from "@/types/messages";
 
-export type HallRejectionReasonState = {
+type HallRejectionReasonState = {
   status: "idle" | "loading" | "found" | "missing" | "error";
   /** Empty string when the admin rejected without writing a reason. */
   reason: string;

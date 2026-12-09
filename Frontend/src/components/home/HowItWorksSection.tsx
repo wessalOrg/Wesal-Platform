@@ -45,6 +45,8 @@ export default function HowItWorksSection() {
           alt=""
           className="how-marble"
           decoding="async"
+          loading="lazy"
+          fetchPriority="low"
         />
         <div className="how-marble-wash" />
         <div className="how-sheen" />

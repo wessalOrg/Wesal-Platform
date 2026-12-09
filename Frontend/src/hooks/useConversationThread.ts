@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExte
 import {
   conversationErrorMessage,
   fetchConversationThread,
-  markConversationAsRead,
   sendConversationAttachment,
   sendConversationMessage,
 } from "@/services/conversations";
@@ -97,14 +96,14 @@ export function useConversationThread(
 
   useEffect(() => {
     if (!conversationId || !currentConversation()) return;
+    const controller = new AbortController();
     let cancelled = false;
-    void fetchConversationThread(conversationId).then((data) => {
+    void fetchConversationThread(conversationId, controller.signal).then((data) => {
       if (cancelled || !currentConversation()) return;
       const merged = mergeServerMessages(data?.messages ?? [], session.messages(conversationId));
       session.replaceMessages(conversationId, localsStillOpen(merged));
       setThread({ ...data, messages: merged });
       setStatus(merged.length === 0 ? "empty" : "ready");
-      void markConversationAsRead(conversationId).catch(() => undefined);
     }).catch((err) => {
       if (cancelled || !currentConversation()) return;
       setThread(null);
@@ -112,7 +111,7 @@ export function useConversationThread(
       setStatus("error");
       if (isPaymentRequiredApiError(err) || isSystemLockedApiError(err) || isForbiddenApiError(err)) notifyHallOwnerHallsChanged();
     });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [conversationId, currentConversation, requestKey, refreshEpoch, session]);
 
   const applyIncoming = useCallback((incoming: ThreadMessage, forConversationId: string, createIfMissing = false) => {
@@ -146,6 +145,15 @@ export function useConversationThread(
     const pending: ThreadMessage = { ...message, delivery: "pending", retryError: undefined };
     session.sending.add(clientRequestId);
     applyIncoming(pending, conversationId, true);
+    // Yield so a same-turn account switch can invalidate before the network call.
+    // Two microtasks: AUTH_CHANGE subscribers run sync on login, then React
+    // external-store notifications settle before we re-check ownership.
+    await Promise.resolve();
+    await Promise.resolve();
+    if (!currentConversation() || !session.current() || !isCurrentAuthenticatedAccount(account)) {
+      session.sending.delete(clientRequestId);
+      return false;
+    }
     try {
       const saved = pending.hasAttachment && file
         ? await sendConversationAttachment(conversationId, file, pending.content, clientRequestId, session.signal)
@@ -160,7 +168,7 @@ export function useConversationThread(
     } finally {
       session.sending.delete(clientRequestId);
     }
-  }, [applyIncoming, conversationId, currentConversation, session]);
+  }, [account, applyIncoming, conversationId, currentConversation, session]);
 
   const send = useCallback(async (raw: string, currentUserId: string | null, senderName: string) => {
     const content = (raw ?? "").trim();

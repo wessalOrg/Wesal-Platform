@@ -11,6 +11,7 @@ test.beforeAll(async () => {
   if (fs.existsSync(chunks)) styles = fs.readdirSync(chunks).filter(f => f.endsWith(".css"))
     .map(f => fs.readFileSync(path.join(chunks, f), "utf8")).filter(css => css.includes(".container-wesal")).join("\n");
   const mocks: Record<string, string> = {
+    "@/components/posts/PostInquiryButton": "export default()=>null;",
     "next/navigation": "export const usePathname=()=>'/profile/messages';",
     "@/hooks/useAccountAccess": "export const useAccountAccess=()=>({isHallOwner:false});",
     "@/lib/demo-mode": "export const isDemoModeEnabled=()=>false;",
@@ -53,7 +54,7 @@ test.beforeAll(async () => {
     function App(){const account=useSyncExternalStore(subscribeAuthenticatedAccount,readAuthenticatedAccount),[conversationId,select]=useState(id(1)),[shown,setShown]=useState(true);window.select=select;window.toggle=()=>setShown(v=>!v);
       return <div className="mx-auto max-w-2xl p-3">{shown&&<Probe key={account?.token||'guest'} conversationId={conversationId} owner={account?.userId||null}/>}</div>}
     createRoot(document.getElementById('root')).render(<App/>);` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
+    bundle: true, write: false, platform: "browser", jsx: "automatic", loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "chat-contract", setup(b) {
       b.onResolve({ filter: /.*/ }, ({ path }) => path in mocks ? { path, namespace: "mock" } : undefined);
       b.onLoad({ filter: /.*/, namespace: "mock" }, ({ path }) => ({ contents: mocks[path], resolveDir: process.cwd(), loader: "tsx" }));
@@ -75,6 +76,7 @@ async function selectImage(page: Page, file = { name: "photo.png", mimeType: "im
   await page.locator('input[type="file"]').setInputFiles(file);
 }
 const send = (page: Page) => page.locator('button[type="submit"]');
+const caption = (page: Page) => page.getByRole("textbox");
 const directions = [
   { label: "Customer → Photographer", role: "RegisteredUser" },
   { label: "Photographer → Customer", role: "Photographer" },
@@ -86,12 +88,12 @@ for (const direction of directions) {
   test(`${direction.label}: current backend rejects CustomerProvider images without removing the attach control`, async ({ page }) => {
     await mount(page, { role: direction.role });
     await expect(page.getByTestId("message-attach-receipt")).toBeVisible();
-    await page.locator("#caption").fill("Image caption"); await selectImage(page);
+    await caption(page).fill("Image caption"); await selectImage(page);
     await expect(page.getByTestId("message-attachment-preview")).toBeVisible();
     await send(page).click();
     await expect(page.getByTestId("thread-message")).toHaveAttribute("data-delivery", "failed");
     await expect(page.getByTestId("thread-send-failed")).toContainText("Image sharing is not enabled for this conversation");
-    await expect(page.locator("#caption")).toHaveValue("Image caption");
+    await expect(caption(page)).toHaveValue("Image caption");
     await expect(page.getByTestId("message-attachment-preview")).toBeVisible();
     expect(await page.evaluate("calls[0].kind")).toBe("CustomerProvider");
     expect(await page.evaluate("calls[0].path")).toMatch(/\/conversations\/[^/]+\/messages\/attachment$/);
@@ -115,7 +117,7 @@ test("an empty image is rejected before preview or upload", async ({ page }) => 
 for (const role of ["Photographer", "Admin"]) {
   test(`${role}: AdminAccount upload still succeeds and renders the authenticated download`, async ({ page }) => {
     await mount(page, { role, kind: "AdminAccount" });
-    await page.locator("#caption").fill("Admin image"); await selectImage(page); await send(page).click();
+    await caption(page).fill("Admin image"); await selectImage(page); await send(page).click();
     await expect(page.getByTestId("thread-message")).toHaveAttribute("data-delivery", "sent");
     await expect(page.getByTestId("message-attachment-preview")).toHaveCount(0);
     await expect(page.getByTestId("chat-image-thumb")).toBeVisible();
@@ -131,7 +133,7 @@ for (const role of ["Photographer", "Admin"]) {
 for (const direction of directions) {
   test(`${direction.label}: frontend ready when backend support is explicitly simulated`, async ({ page }) => {
     await mount(page, { role: direction.role, enabled: true });
-    await page.locator("#caption").fill("Customer image caption"); await selectImage(page); await send(page).click();
+    await caption(page).fill("Customer image caption"); await selectImage(page); await send(page).click();
     await expect(page.getByTestId("thread-message")).toHaveAttribute("data-delivery", "sent");
     expect(await page.evaluate("calls[0].caption")).toBe("Customer image caption");
     expect(await page.evaluate("calls[0].kind")).toBe("CustomerProvider");
@@ -166,10 +168,10 @@ for (const [name, mime] of [["image.svg", "image/svg+xml"], ["image.gif", "image
 }
 
 test("images larger than 5 MiB are rejected without losing typed content", async ({ page }) => {
-  await mount(page); await page.locator("#caption").fill("Keep my caption");
+  await mount(page); await caption(page).fill("Keep my caption");
   await selectImage(page, { name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
   await expect(page.getByRole("alert")).toContainText("exceeds 5 MB");
-  await expect(page.locator("#caption")).toHaveValue("Keep my caption");
+  await expect(caption(page)).toHaveValue("Keep my caption");
   expect(await page.evaluate("calls.length")).toBe(0);
 });
 
@@ -185,14 +187,14 @@ test("busy upload prevents duplicate UI submissions and shows a real loading sta
   await expect(page.locator("form").getByRole("status")).toHaveText("Uploading image…");
   await expect(send(page)).toBeDisabled();
   await expect(page.getByTestId("message-attach-receipt")).toBeDisabled();
-  await expect(page.locator("#caption")).toBeDisabled();
+  await expect(caption(page)).toBeDisabled();
   await page.evaluate("calls[0].resolve()");
   await expect(page.getByTestId("thread-message")).toHaveAttribute("data-delivery", "sent");
   await expect(page.locator("form").getByRole("status")).toHaveCount(0);
 });
 
 test("failed attachment retries retain the file and caption until simulated backend activation", async ({ page }) => {
-  await mount(page); await page.locator("#caption").fill("Original caption"); await selectImage(page); await send(page).click();
+  await mount(page); await caption(page).fill("Original caption"); await selectImage(page); await send(page).click();
   await expect(page.getByTestId("thread-message")).toHaveAttribute("data-delivery", "failed");
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect.poll(() => page.evaluate("calls.length")).toBe(2);

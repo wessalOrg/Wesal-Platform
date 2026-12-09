@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import DiscoverExploreCard from "@/components/discover/DiscoverExploreCard";
 import DiscoverOfferCard from "@/components/offers/DiscoverOfferCard";
 import { useT } from "@/i18n";
+import { hydrateSavedHallsFromServer } from "@/lib/saved-halls";
 import type { DiscoverFilter, DiscoverItem } from "@/types/offers";
 
 type DiscoverExploreGridProps = {
@@ -19,6 +21,10 @@ export default function DiscoverExploreGrid({
   onFavoriteChanged,
 }: DiscoverExploreGridProps) {
   const t = useT();
+
+  useEffect(() => {
+    void hydrateSavedHallsFromServer();
+  }, []);
 
   if (items.length === 0) {
     return null;

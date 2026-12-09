@@ -8,6 +8,7 @@ import Reveal from "@/components/ui/Reveal";
 import { usePublicHallsRevalidation } from "@/hooks/usePublicHallsRevalidation";
 import { useT } from "@/i18n";
 import { discoverItemHref } from "@/lib/discover-filter";
+import { hydrateSavedHallsFromServer } from "@/lib/saved-halls";
 import { fetchDiscoverFeed } from "@/services/discover";
 import { fetchFeaturedHalls } from "@/services/halls";
 import type { FeaturedHall } from "@/types/hall";
@@ -76,6 +77,10 @@ export default function FeaturedHallsSection() {
   }, []);
 
   usePublicHallsRevalidation(requestRevalidate);
+
+  useEffect(() => {
+    void hydrateSavedHallsFromServer();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -311,7 +316,14 @@ function FeaturedProviderCard({
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[var(--wesal-pink)]">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt={name} className="h-full w-full object-cover" />
+          <img
+            src={item.imageUrl}
+            alt={name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-3xl font-extrabold text-[var(--wesal-maroon)]">
             {(name.charAt(0) || "?").toUpperCase()}

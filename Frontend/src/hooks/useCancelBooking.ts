@@ -8,7 +8,7 @@ import { finalizedStatusFromError } from "@/lib/booking-cancel-errors";
 import { canCancelBooking } from "@/lib/booking-status";
 import type { BookingStatus, CancelBookingResult, UserBooking } from "@/types/booking";
 
-export type CancelBookingOutcome =
+type CancelBookingOutcome =
   | { ok: true; result: CancelBookingResult }
   | { ok: false; skipped: true; status: BookingStatus }
   | { ok: false; skipped?: false; status: BookingStatus; error: BookingError };

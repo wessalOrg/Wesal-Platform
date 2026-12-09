@@ -20,7 +20,7 @@ const IDENTITY_MIME = new Set(
   COORDINATOR_IDENTITY_ACCEPT.split(",").map((value) => value.trim()),
 );
 
-export type CoordinatorSetupErrorKey =
+type CoordinatorSetupErrorKey =
   | "auth.coordinator.setup.error.businessType"
   | "auth.coordinator.setup.error.shopName"
   | "auth.coordinator.setup.error.shopNameMax"
@@ -41,7 +41,7 @@ function isBlank(value: string | null | undefined): boolean {
   return !value || value.trim().length === 0;
 }
 
-export function isAcceptedImageFile(file: File): boolean {
+function isAcceptedImageFile(file: File): boolean {
   return IMAGE_MIME.has(file.type.toLowerCase());
 }
 
@@ -53,14 +53,14 @@ export function isWithinUploadSize(file: File): boolean {
   return file.size > 0 && file.size <= COORDINATOR_MAX_IMAGE_BYTES;
 }
 
-export function validateCoordinatorImageFile(file: File | null): CoordinatorSetupErrorKey | null {
+function validateCoordinatorImageFile(file: File | null): CoordinatorSetupErrorKey | null {
   if (!file) return "auth.coordinator.setup.error.shopPhoto";
   if (!isAcceptedImageFile(file)) return "auth.coordinator.setup.error.fileType";
   if (!isWithinUploadSize(file)) return "auth.coordinator.setup.error.fileSize";
   return null;
 }
 
-export function validateCoordinatorIdentityFile(
+function validateCoordinatorIdentityFile(
   file: File | null,
 ): CoordinatorSetupErrorKey | null {
   if (!file) return "auth.coordinator.setup.error.identityDocument";

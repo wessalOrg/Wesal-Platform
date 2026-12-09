@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import HallImage, { HALL_IMAGE_PLACEHOLDER } from "@/components/halls/HallImage";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { containDialogTab, isUsableDialogFocusTarget } from "@/lib/dialog-focus";
 
 type HallGalleryProps = {
   images: string[];
@@ -17,6 +18,8 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const lightboxTitleId = useId();
   const [prevImages, setPrevImages] = useState(images);
   if (prevImages !== images) {
@@ -24,7 +27,11 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
     setActiveIndex(0);
   }
 
-  const openLightbox = (index: number) => setLightboxIndex(index);
+  const openLightbox = (index: number) => {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setLightboxIndex(index);
+  };
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
 
   const showPrev = useCallback(() => {
@@ -42,19 +49,25 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
   useEffect(() => {
     if (lightboxIndex == null) return;
 
+    const opener = openerRef.current;
     lockBodyScroll();
-    closeButtonRef.current?.focus();
-
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeLightbox();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeLightbox();
+      }
       if (event.key === "ArrowLeft") showNext();
       if (event.key === "ArrowRight") showPrev();
     };
 
     document.addEventListener("keydown", onKey);
+    queueMicrotask(() => closeButtonRef.current?.focus({ preventScroll: true }));
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockBodyScroll();
+      if (opener && isUsableDialogFocusTarget(opener)) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [lightboxIndex, showNext, showPrev, closeLightbox]);
 
@@ -146,10 +159,13 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
               onClick={closeLightbox}
             />
             <div
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby={lightboxTitleId}
+              tabIndex={-1}
               className="hall-lightbox-panel relative z-10 flex w-full max-w-5xl max-h-[90vh] flex-col overflow-hidden rounded-2xl bg-[var(--wesal-pink)] shadow-[0_24px_60px_rgba(40,25,20,0.35)]"
+              onKeyDown={(event) => containDialogTab(event, event.currentTarget)}
             >
               <p id={lightboxTitleId} className="sr-only">
                 {t("halls.gallery.openFull", { name: hallName })} —{" "}
@@ -179,6 +195,7 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
                   onClick={closeLightbox}
                   className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--wesal-pink-soft)] text-lg text-[var(--wesal-maroon)] transition hover:bg-[var(--wesal-pink)]"
                   aria-label={t("common.close")}
+                  data-testid="hall-gallery-lightbox-close"
                 >
                   ✕
                 </button>
@@ -189,7 +206,7 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
                   <button
                     type="button"
                     onClick={showPrev}
-                    className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[var(--wesal-maroon)] shadow"
+                    className="absolute end-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[var(--wesal-maroon)] shadow"
                     aria-label={t("halls.catalog.prevPage")}
                   >
                     ›
@@ -197,7 +214,7 @@ export default function HallGallery({ images, hallName }: HallGalleryProps) {
                   <button
                     type="button"
                     onClick={showNext}
-                    className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[var(--wesal-maroon)] shadow"
+                    className="absolute start-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[var(--wesal-maroon)] shadow"
                     aria-label={t("halls.catalog.nextPage")}
                   >
                     ‹

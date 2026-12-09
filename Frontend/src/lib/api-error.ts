@@ -86,7 +86,7 @@ export function isInvalidAccountTypeError(error: ApiError): boolean {
   return message.includes("account type") || message.includes("accounttype");
 }
 
-export type RegisterConflictKind = "email" | "generic";
+type RegisterConflictKind = "email" | "generic";
 
 function conflictText(error: ApiError): string {
   return `${error.detail ?? ""} ${error.message}`.toLowerCase();

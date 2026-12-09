@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +23,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   "include": [
@@ -28,7 +34,24 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    ".next-iss-sec-001/types/**/*.ts",
+    ".next-iss-sec-001/dev/types/**/*.ts",
+    ".next-iss-sec-deps/types/**/*.ts",
+    ".next-iss-sec-deps/dev/types/**/*.ts",
+    ".next-iss-perf/types/**/*.ts",
+    ".next-iss-perf/dev/types/**/*.ts",
+    ".next-iss-font-plex/types/**/*.ts",
+    ".next-iss-font-plex/dev/types/**/*.ts",
+    ".next-iss-uiux/types/**/*.ts",
+    ".next-iss-uiux/dev/types/**/*.ts",
+    ".next-iss-font-restore/types/**/*.ts",
+    ".next-iss-font-restore/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "scripts", "e2e", "playwright.config.ts"]
+  "exclude": [
+    "node_modules",
+    "scripts",
+    "e2e",
+    "playwright.config.ts"
+  ]
 }

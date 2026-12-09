@@ -12,7 +12,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /** Accepts camelCase, PascalCase, or a one-level `{ data | profile }` wrapper. */
-export function unwrapProfileDto(data: unknown): Record<string, unknown> {
+function unwrapProfileDto(data: unknown): Record<string, unknown> {
   const root = asRecord(data);
   if (!root) return {};
   const nested = asRecord(root.data ?? root.Data ?? root.profile ?? root.Profile);

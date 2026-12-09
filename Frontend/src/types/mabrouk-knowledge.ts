@@ -1,6 +1,6 @@
-export type KnowledgeStatus = "Draft" | "Published" | "Archived";
+type KnowledgeStatus = "Draft" | "Published" | "Archived";
 export type VerificationStatus = "Verified" | "NeedsVerification";
-export type KnowledgeAlias = { id: string; language: "ar" | "en"; text: string };
+type KnowledgeAlias = { id: string; language: "ar" | "en"; text: string };
 
 export type KnowledgeArticle = {
   id: string;

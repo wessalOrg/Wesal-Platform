@@ -63,7 +63,7 @@ const FIELD_FOCUS_ID: Record<HallRegistrationFieldPath, string> = {
   features: "hall-features",
   otherFeatures: "hall-other-features",
   mainPhoto: "hall-main-photo",
-  photos: "hall-mgmt-photos-add",
+  photos: "hall-mgmt-photos",
 };
 
 const FIELD_FOCUS_ORDER: HallRegistrationFieldPath[] = [

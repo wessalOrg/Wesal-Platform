@@ -2,14 +2,14 @@ import api from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { t } from "@/i18n";
 
-export type HallRatingSummary = {
+type HallRatingSummary = {
   hallId: string;
   averageRating: number;
   totalRatings: number;
   userRating: number | null;
 };
 
-export type RatingSubmitResult = {
+type RatingSubmitResult = {
   averageRating: number;
   totalRatings: number;
   value: number;

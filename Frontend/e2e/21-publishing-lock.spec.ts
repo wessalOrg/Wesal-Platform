@@ -53,7 +53,8 @@ async function mount(page: Page, mode: Mode, role = "Photographer", initial: Par
     return json({});
   });
   await page.route("**/publishing-lock/**", (route) => route.fulfill({ contentType: "text/html", body: `<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><body><div id="root"></div></body></html>` }));
-  await page.goto(`http://localhost:3000/publishing-lock/${mode}?role=${role}`);
+  const origin = (process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3079").replace(/\/$/, "");
+  await page.goto(`${origin}/publishing-lock/${mode}?role=${role}`);
   await page.addScriptTag({ content: bundle });
   const snapshot = page.getByTestId("snapshot").first();
   await expect.poll(() => { expect(errors).toEqual([]); return count; }).toBe(1);
@@ -240,7 +241,10 @@ test("a resume request supersedes an older pending profile response", async ({ p
 test("long restriction timers recheck their deadline rather than clearing at the timeout cap", async ({ page }) => {
   const state = await mount(page, "probe", "Photographer", { lockedUntil: until(MAX_TIMEOUT_MS / 1000 + 3600) });
   await expect(state.snapshot).toContainText('"locked":true');
-  await page.clock.fastForward(MAX_TIMEOUT_MS + 1);
+  // Split past MAX_TIMEOUT_MS: Playwright's clock.fastForward uses a signed 32-bit tick;
+  // MAX_TIMEOUT_MS + 1 overflows and throws "Cannot fast-forward to the past".
+  await page.clock.fastForward(MAX_TIMEOUT_MS);
+  await page.clock.fastForward(1);
   await expect(state.snapshot).toContainText('"locked":true');
   expect(state.requests()).toBe(1);
 });

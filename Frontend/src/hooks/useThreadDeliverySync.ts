@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { fetchConversationThread } from "@/services/conversations";
 import type { ThreadMessage } from "@/types/messages";
+import { useAuthenticatedRequestScope } from "@/hooks/useAuthenticatedRequestScope";
 
 const PULL_MS = 12000;
 
@@ -15,29 +16,60 @@ export function useThreadDeliverySync(
   ownerKey: string | null,
   enabled: boolean,
   onNewMessage: (message: ThreadMessage, conversationId: string) => void,
+  /** When provided, skip the prime-only GET and treat these IDs as already seen. */
+  seedMessageIds?: readonly string[] | null,
 ) {
+  const { account, scope, isCurrent } = useAuthenticatedRequestScope(Boolean(ownerKey && conversationId), `${ownerKey ?? ""}:${conversationId ?? ""}`);
   const knownRef = useRef<Set<string>>(new Set());
   const primedRef = useRef(false);
   const handlerRef = useRef(onNewMessage);
+  const seedRef = useRef(seedMessageIds);
 
   useEffect(() => {
     handlerRef.current = onNewMessage;
   }, [onNewMessage]);
 
   useEffect(() => {
-    knownRef.current = new Set();
-    primedRef.current = false;
-  }, [conversationId, ownerKey]);
+    seedRef.current = seedMessageIds;
+  }, [seedMessageIds]);
 
   useEffect(() => {
-    if (!conversationId || !ownerKey || !enabled) return;
+    const seed = seedRef.current;
+    if (seed && seed.length > 0) {
+      knownRef.current = new Set(seed);
+      primedRef.current = true;
+    } else {
+      knownRef.current = new Set();
+      primedRef.current = false;
+    }
+  }, [conversationId, ownerKey, account]);
+
+  useEffect(() => {
+    if (!conversationId || !ownerKey || !enabled || !isCurrent() ||
+      (ownerKey !== account?.userId && ownerKey !== account?.token)) return;
+    const captured = scope.capture();
 
     let cancelled = false;
 
+    // Prefer thread IDs already loaded by the primary fetch so the first pull can deliver.
+    if (!primedRef.current) {
+      const seed = seedRef.current;
+      if (seed && seed.length > 0) {
+        knownRef.current = new Set(seed);
+        primedRef.current = true;
+      }
+    }
+
+    let pullController: AbortController | null = null;
+
     const pull = () => {
-      void fetchConversationThread(conversationId)
+      if (cancelled || !captured() || !isCurrent()) return;
+      pullController?.abort();
+      const controller = new AbortController();
+      pullController = controller;
+      void fetchConversationThread(conversationId, controller.signal)
         .then((data) => {
-          if (cancelled) return;
+          if (cancelled || controller.signal.aborted || !captured() || !isCurrent()) return;
           if (!primedRef.current) {
             knownRef.current = new Set(data.messages.map((item) => item.id));
             primedRef.current = true;
@@ -63,10 +95,11 @@ export function useThreadDeliverySync(
 
     return () => {
       cancelled = true;
+      pullController?.abort();
       window.clearTimeout(first);
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", pull);
     };
-  }, [conversationId, enabled, ownerKey]);
+  }, [conversationId, enabled, ownerKey, account, scope, isCurrent]);
 }

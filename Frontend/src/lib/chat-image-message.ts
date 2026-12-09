@@ -3,10 +3,10 @@ import { ApiError } from "@/lib/api-error";
 const IMAGE_URL_PATTERN =
   /^(https?:\/\/\S+\.(?:jpe?g|png|webp|gif)(?:\?\S*)?|\/uploads\/\S+\.(?:jpe?g|png|webp|gif))$/i;
 
-export const PAYMENT_RECEIPT_NOTICE = "[wesal-payment-receipt]";
+const PAYMENT_RECEIPT_NOTICE = "[wesal-payment-receipt]";
 
-export const CHAT_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
-export const CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const CHAT_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+const CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export function safeMessageText(value: unknown): string {
   return typeof value === "string" ? value : value == null ? "" : String(value);
@@ -24,10 +24,6 @@ export function paymentReceiptNoticeCaption(content: unknown): string {
   const text = safeMessageText(content);
   if (!isPaymentReceiptNotice(text)) return "";
   return text.trim().slice(PAYMENT_RECEIPT_NOTICE.length).trim();
-}
-
-export function isAcceptedChatImage(file: File): boolean {
-  return chatImageValidationError(file) === null;
 }
 
 export function chatImageValidationError(file: File): string | null {

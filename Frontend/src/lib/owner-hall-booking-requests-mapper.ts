@@ -18,7 +18,7 @@ import type { OwnerHallBookingRequest } from "@/types/owner-hall-booking-request
 export const OWNER_HALL_BOOKING_REQUESTS_PATH = (hallId: string) =>
   `/owner/halls/${encodeURIComponent(hallId)}/bookings`;
 
-export type OwnerHallBookingRequestDto = {
+type OwnerHallBookingRequestDto = {
   source?: string | number;
   externalEventType?: string;
   id?: string | null;

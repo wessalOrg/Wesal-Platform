@@ -4,7 +4,7 @@ import { canCancelBooking } from "@/lib/booking-status";
 import { cancelBookingRequest } from "@/services/bookings";
 import type { BookingStatus, CancelBookingResult } from "@/types/booking";
 
-export type CancelBookingCommand = {
+type CancelBookingCommand = {
   hallId: string;
   bookingId: string;
   status: BookingStatus;

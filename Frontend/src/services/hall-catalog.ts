@@ -13,10 +13,10 @@ import type { HallRegion } from "@/constants/hallRegions";
  *
  * Both require an authenticated Bearer token.
  */
-export const REGION_ADDRESS_CATALOG_PATH = "/halls/catalog/addresses";
-export const FEATURE_CATALOG_PATH = "/halls/catalog/features";
+const REGION_ADDRESS_CATALOG_PATH = "/halls/catalog/addresses";
+const FEATURE_CATALOG_PATH = "/halls/catalog/features";
 
-export type RegionAddresses = {
+type RegionAddresses = {
   region: HallRegion;
   /** Backend HallRegion enum value (display name is derived client-side from i18n). */
   regionApi: string;
@@ -44,7 +44,7 @@ function asStringList(raw: unknown): string[] {
   return list;
 }
 
-export function mapRegionAddresses(data: unknown): RegionAddresses[] {
+function mapRegionAddresses(data: unknown): RegionAddresses[] {
   if (!Array.isArray(data)) return [];
   const regions: RegionAddresses[] = [];
   for (const item of data) {
@@ -63,7 +63,7 @@ export function mapRegionAddresses(data: unknown): RegionAddresses[] {
   return regions;
 }
 
-export function mapFeatureCatalog(data: unknown): string[] {
+function mapFeatureCatalog(data: unknown): string[] {
   if (!data || typeof data !== "object") return [];
   const dto = data as { features?: unknown; Features?: unknown };
   return asStringList(dto.features ?? dto.Features);
@@ -74,7 +74,7 @@ export function mapFeatureCatalog(data: unknown): string[] {
  * the demo/stub-token fallback so the Add/Edit form stays usable offline; live tokens
  * always use the backend catalog endpoint as the source of truth.
  */
-export const DEFAULT_FEATURE_CATALOG: string[] = [
+const DEFAULT_FEATURE_CATALOG: string[] = [
   "مولد كهرباء",
   "كهرباء متواصلة",
   "تكييف",

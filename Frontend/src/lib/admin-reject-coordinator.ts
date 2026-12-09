@@ -1,7 +1,7 @@
 /** Backend AccountRequestReviewLimits.MaximumReasonLength */
 export const ADMIN_COORDINATOR_REJECT_REASON_MAX = 500;
 
-export type AdminCoordinatorRejectReasonIssue = "required" | "tooLong";
+type AdminCoordinatorRejectReasonIssue = "required" | "tooLong";
 
 export function validateAdminCoordinatorRejectReason(
   reason: string,

@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-error";
 
-export type AdminOwnerMessageErrorKind =
+type AdminOwnerMessageErrorKind =
   | "unauthorized"
   | "forbidden"
   | "not_found"

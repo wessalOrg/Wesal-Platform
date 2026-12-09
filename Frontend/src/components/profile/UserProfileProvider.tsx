@@ -29,7 +29,7 @@ import { ProfileError } from "@/lib/profile-errors";
 import { fetchProfile, updateProfile } from "@/services/profile";
 import type { ProfileFieldErrors, UpdateProfileInput, UserProfile } from "@/types/profile";
 
-export type UserProfileStoreStatus =
+type UserProfileStoreStatus =
   | "idle"
   | "loading"
   | "ready"

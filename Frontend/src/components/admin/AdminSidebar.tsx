@@ -266,7 +266,7 @@ export default function AdminSidebar({
                   <span className="min-w-0 truncate">{t("admin.nav.messages")}</span>
                   <UnreadBadge
                     count={messagesUnread}
-                    label={t("messages.unreadCount", { count: messagesUnread })}
+                    label={t("messages.unreadTotal", { count: messagesUnread })}
                     data-testid="admin-nav-messages-unread"
                   />
                 </span>

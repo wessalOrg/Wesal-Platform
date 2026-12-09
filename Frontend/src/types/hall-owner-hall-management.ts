@@ -1,10 +1,7 @@
 import type { HallApprovalStatus } from "@/constants/hallApprovalStatus";
 import type { HallPaymentStatus } from "@/constants/hallPaymentStatus";
 import type { HallRegion } from "@/constants/hallRegions";
-import type {
-  HallRegistrationFieldErrors,
-  HallRegistrationFieldPath,
-} from "@/types/hall-registration";
+import type { HallRegistrationFieldErrors } from "@/types/hall-registration";
 
 /**
  * Backend-driven edit gate. Approval status is never a lock.
@@ -82,7 +79,6 @@ export type HallEditFormValues = {
 };
 
 export type HallEditFieldErrors = HallRegistrationFieldErrors;
-export type HallEditFieldPath = HallRegistrationFieldPath;
 
 export type HallEditSubmitStatus =
   | "idle"

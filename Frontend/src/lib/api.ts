@@ -19,14 +19,14 @@ import {
  * VERCEL_ENV on the server — `scripts/verify-production-env.mjs` (prebuild) is
  * the authoritative gate for the browser bundle.
  */
-export function resolveApiBaseUrl(): string {
+function resolveApiBaseUrl(): string {
   const explicit = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").trim();
   if (explicit) return validateApiBaseUrl(explicit, process.env.VERCEL_ENV);
   return process.env.NODE_ENV === "production" ? PROD_API_BASE_URL : DEV_API_BASE_URL;
 }
 
 /** Effective REST base URL (`.../api/v1`), validated for the current environment. */
-export function apiBaseUrl(): string {
+function apiBaseUrl(): string {
   return resolveApiBaseUrl();
 }
 

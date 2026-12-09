@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { AUTH_CHANGE_EVENT, clearAuthSession, getStoredAuth } from "@/lib/auth-storage";
+import { clearHelpCenterAccountCache } from "@/lib/help-center-storage";
 import { getAccessToken } from "@/lib/auth-token";
 import { readAuthenticatedAccount } from "@/lib/authenticated-account";
 import { clearStoredAccountType } from "@/lib/account-type";
@@ -22,7 +23,7 @@ import { GUEST_SESSION, type SessionState } from "@/types/session";
 
 const GUEST_HOME = "/";
 
-export type LogoutOptions = {
+type LogoutOptions = {
   /** Default true. Pass false when clearing a dead session in place (e.g. hall 401). */
   redirect?: boolean;
 };
@@ -84,6 +85,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getAccessToken();
     const controller = new AbortController();
     validationRef.current = controller;
+    // Yield so a same-turn login/logout can invalidate before /session starts.
+    // Two microtasks cover AUTH_CHANGE handlers that schedule a replacement refresh.
+    await Promise.resolve();
+    await Promise.resolve();
+    if (!mountedRef.current || controller.signal.aborted || epoch !== sessionEpochRef.current
+      || readAuthenticatedAccount() !== account || getAccessToken() !== token) return;
     const next = await fetchSession(controller.signal);
     if (!mountedRef.current || controller.signal.aborted || epoch !== sessionEpochRef.current
       || readAuthenticatedAccount() !== account || getAccessToken() !== token) return;
@@ -146,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetToGuest = useCallback(() => {
     clearAuthSession();
+    clearHelpCenterAccountCache();
     clearStoredAccountType();
     setNameOverride(null);
     setSession(GUEST_SESSION);

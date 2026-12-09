@@ -10,7 +10,7 @@ import {
   type LockDurationPresetId,
 } from "@/types/admin-moderation";
 
-export type RestrictionUserPreview = {
+type RestrictionUserPreview = {
   userId: string;
   displayName: string;
   roleLabel: string;

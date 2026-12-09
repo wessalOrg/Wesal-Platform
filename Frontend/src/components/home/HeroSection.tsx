@@ -116,35 +116,21 @@ export default async function HeroSection() {
         </svg>
 
         <div className="hero-cream-decor" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/hero/dream-ink.webp"
-            alt=""
-            className="hero-ink-bg"
-            decoding="async"
-            loading="lazy"
-          />
+          <div className="hero-ink-bg" />
         </div>
 
         <div className="relative z-10 flex h-full max-w-[34%] items-center justify-center px-6 md:px-10 lg:px-12">
-          <HeroCopy titleId="wesal-hero-title" intro={intro} />
+          <HeroCopy layout="desktop" titleId="wesal-hero-title" intro={intro} />
         </div>
       </div>
 
       <div className="hero-card hero-showcase flex min-h-0 flex-1 flex-col md:hidden">
         <div className="hero-satin relative flex min-h-0 flex-1 flex-col justify-center overflow-hidden rounded-t-[24px] px-5 py-4 sm:px-10 sm:py-6">
           <div className="hero-cream-decor hero-cream-decor--mobile" aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/hero/dream-ink.webp"
-              alt=""
-              className="hero-ink-bg"
-              decoding="async"
-              loading="lazy"
-            />
+            <div className="hero-ink-bg" />
           </div>
           <div className="relative z-10">
-            <HeroCopy intro={intro} />
+            <HeroCopy layout="mobile" titleId="wesal-hero-title" intro={intro} />
           </div>
         </div>
         <div className="hero-photo-pane relative min-h-0 w-full flex-1 overflow-hidden rounded-b-[24px]">

@@ -45,6 +45,8 @@ export default function Footer() {
           alt=""
           className="footer-marble-img"
           decoding="async"
+          loading="lazy"
+          fetchPriority="low"
         />
         <div className="footer-marble-wash" />
       </div>

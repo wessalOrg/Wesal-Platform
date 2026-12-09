@@ -1,5 +1,6 @@
 "use client";
 
+import ConversationInquiryFeedback from "@/components/messages/ConversationInquiryFeedback";
 import { useStartContentConversation } from "@/hooks/useStartContentConversation";
 import { useT } from "@/i18n";
 
@@ -11,6 +12,7 @@ type PostInquiryButtonProps = {
   className?: string;
   variant?: "primary" | "outline";
   label?: string;
+  onNavigated?: () => void;
 };
 
 export default function PostInquiryButton({
@@ -20,9 +22,12 @@ export default function PostInquiryButton({
   className = "",
   variant = "primary",
   label,
+  onNavigated,
 }: PostInquiryButtonProps) {
   const t = useT();
-  const { start, starting, error } = useStartContentConversation();
+  const { start, starting: busy, error: failure, retry, inquiryKey } = useStartContentConversation();
+  const starting = busy && inquiryKey === `${kind}:${contentId}`;
+  const error = inquiryKey === `${kind}:${contentId}` ? failure : null;
 
   return (
     <div className={className}>
@@ -31,9 +36,10 @@ export default function PostInquiryButton({
         className={`inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm font-bold ${
           variant === "primary" ? "btn-primary" : "btn-outline"
         }`}
+        aria-busy={starting}
         disabled={starting || !contentId}
         onClick={() => {
-          void start(kind, contentId, { providerUserId });
+          void start(kind, contentId, { providerUserId, onNavigated });
         }}
         data-testid={`${kind}-inquiry-button`}
       >
@@ -44,11 +50,7 @@ export default function PostInquiryButton({
             ? t("posts.inquiry.offer")
             : t("posts.inquiry.post"))}
       </button>
-      {error ? (
-        <p className="mt-2 text-xs text-[#b42318]" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <ConversationInquiryFeedback error={error} onRetry={() => { void retry(); }} />
     </div>
   );
 }

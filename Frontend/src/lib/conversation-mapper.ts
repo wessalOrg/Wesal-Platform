@@ -1,8 +1,9 @@
 import { t } from "@/i18n";
 import { resolveOfferMediaUrl } from "@/lib/offer-format";
+import { recognizedConversationKind } from "@/lib/conversation-classification";
 import type {
-  ConversationKind,
   ConversationSummary,
+  ContentInquiryTarget,
   MessageContextCard,
   MessageThread,
   ThreadMessage,
@@ -12,20 +13,6 @@ function asText(value: unknown): string {
   if (typeof value === "string") return value.trim();
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return "";
-}
-
-function mapConversationKind(value: unknown): ConversationKind | null {
-  if (typeof value === "number") {
-    if (value === 0) return "HallBooking";
-    if (value === 1) return "AdminAccount";
-    if (value === 2) return "CustomerProvider";
-    return null;
-  }
-  const text = asText(value).toLowerCase();
-  if (text === "hallbooking" || text === "0") return "HallBooking";
-  if (text === "adminaccount" || text === "1") return "AdminAccount";
-  if (text === "customerprovider" || text === "2") return "CustomerProvider";
-  return null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -58,10 +45,8 @@ function readContext(dto: Record<string, unknown>): MessageContextCard {
     contextImageUrl:
       resolveOfferMediaUrl(asText(dto.contextImageUrl ?? dto.ContextImageUrl)) || null,
     contextOwnerUserId: asText(dto.contextOwnerUserId ?? dto.ContextOwnerUserId) || null,
-    contextItemAvailable:
-      dto.contextItemAvailable == null && dto.ContextItemAvailable == null
-        ? null
-        : Boolean(dto.contextItemAvailable ?? dto.ContextItemAvailable),
+    contextItemAvailable: typeof (dto.contextItemAvailable ?? dto.ContextItemAvailable) === "boolean"
+      ? (dto.contextItemAvailable ?? dto.ContextItemAvailable) as boolean : null,
   };
 }
 
@@ -71,7 +56,7 @@ export function mapInboxItemDto(data: unknown): ConversationSummary | null {
   const conversationId = asText(dto.conversationId ?? dto.ConversationId ?? dto.id ?? dto.Id);
   if (!conversationId) return null;
   const hallId = asText(dto.hallId ?? dto.HallId);
-  const kind = mapConversationKind(dto.kind ?? dto.Kind);
+  const kind = recognizedConversationKind(dto.kind ?? dto.Kind);
   const hallNameRaw = asText(dto.hallName ?? dto.HallName);
   const unreadMessageCount =
     typeof dto.unreadMessageCount === "number"
@@ -112,25 +97,43 @@ export function mapInboxItemDto(data: unknown): ConversationSummary | null {
   };
 }
 
-/** First post/offer context card found in a thread (inquiry preview). */
-export function findThreadContextCard(
-  messages: ThreadMessage[] | null | undefined,
-): MessageContextCard | null {
-  if (!messages?.length) return null;
-  for (const message of messages) {
-    if (message.contextPostId || message.contextOfferId || message.contextTitle) {
-      return {
-        contextPostId: message.contextPostId ?? null,
-        contextOfferId: message.contextOfferId ?? null,
-        contextTitle: message.contextTitle ?? null,
-        contextText: message.contextText ?? null,
-        contextImageUrl: message.contextImageUrl ?? null,
-        contextOwnerUserId: message.contextOwnerUserId ?? null,
-        contextItemAvailable: message.contextItemAvailable ?? null,
-      };
-    }
-  }
-  return null;
+export function contentInquiryTarget(context: Partial<MessageContextCard>): ContentInquiryTarget | null {
+  const post = context.contextPostId?.trim(), offer = context.contextOfferId?.trim();
+  if (Boolean(post) === Boolean(offer)) return null;
+  if (post) return { kind: "post", id: post };
+  return offer ? { kind: "offer", id: offer } : null;
+}
+
+export function messageContextCard(message: Partial<MessageContextCard>): MessageContextCard | null {
+  if (!message.contextPostId && !message.contextOfferId && !message.contextTitle && !message.contextText && !message.contextImageUrl) return null;
+  return {
+    contextPostId: message.contextPostId?.trim() || null,
+    contextOfferId: message.contextOfferId?.trim() || null,
+    contextTitle: message.contextTitle ?? null, contextText: message.contextText ?? null,
+    contextImageUrl: message.contextImageUrl ?? null, contextOwnerUserId: message.contextOwnerUserId ?? null,
+    contextItemAvailable: typeof message.contextItemAvailable === "boolean" ? message.contextItemAvailable : null,
+  };
+}
+
+/** Explicit intent wins. Otherwise only timestamps can establish recency across different contexts. */
+export function findThreadContextCard(messages: ThreadMessage[] | null | undefined, explicit?: ContentInquiryTarget | null): MessageContextCard | null {
+  const candidates = (messages ?? []).flatMap(message => {
+    const context = messageContextCard(message);
+    return context ? [{ context, time: Date.parse(message.sentAt) }] : [];
+  }).filter(item => !explicit || (contentInquiryTarget(item.context)?.kind === explicit.kind && contentInquiryTarget(item.context)?.id === explicit.id));
+  if (!candidates.length) return explicit ? {
+    contextPostId: explicit.kind === "post" ? explicit.id : null,
+    contextOfferId: explicit.kind === "offer" ? explicit.id : null,
+    contextTitle: null, contextText: null, contextImageUrl: null, contextOwnerUserId: null, contextItemAvailable: null,
+  } : null;
+  const key = (context: MessageContextCard) => JSON.stringify([context.contextPostId, context.contextOfferId, context.contextTitle && !contentInquiryTarget(context) ? context.contextTitle : null]);
+  const keys = new Set(candidates.map(item => key(item.context)));
+  if (!explicit && keys.size > 1 && candidates.some(item => !Number.isFinite(item.time))) return null;
+  const dated = candidates.filter(item => Number.isFinite(item.time));
+  const latestTime = Math.max(...dated.map(item => item.time));
+  const newest = dated.length ? dated.filter(item => item.time === latestTime) : candidates;
+  if (!explicit && new Set(newest.map(item => key(item.context))).size > 1) return null;
+  return newest[newest.length - 1].context;
 }
 
 function readAttachment(dto: Record<string, unknown>): {
@@ -159,7 +162,8 @@ export function mapThreadMessageDto(data: unknown): ThreadMessage | null {
     senderUserId: asText(dto.senderUserId ?? dto.SenderUserId),
     senderName: asText(dto.senderName ?? dto.SenderName) || t("common.user"),
     content,
-    sentAt: readIso(dto.sentAt ?? dto.SentAt, new Date().toISOString()),
+    // An invented reception timestamp cannot establish which inquiry is newest.
+    sentAt: readIso(dto.sentAt ?? dto.SentAt, hasContext ? "" : new Date().toISOString()),
     delivery: "sent",
     hasAttachment: attachment.hasAttachment,
     attachmentUrl: attachment.attachmentUrl,

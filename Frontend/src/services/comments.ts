@@ -8,7 +8,7 @@ import type { HallReview } from "@/types/hall";
 /** Mirrors the API rule: content must be non-blank and at most this long. */
 export const COMMENT_MAX_LENGTH = 1000;
 
-export type HallComment = {
+type HallComment = {
   commentId: string;
   hallId: string;
   userId: string;
@@ -73,7 +73,7 @@ export function validateCommentBody(raw: string): string | null {
   return null;
 }
 
-export function formatCommentTimeAgo(iso: string): string {
+function formatCommentTimeAgo(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return "";

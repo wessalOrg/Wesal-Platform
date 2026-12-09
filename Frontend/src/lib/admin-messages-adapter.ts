@@ -21,7 +21,7 @@ function needsPaymentAttention(
   return systemLocked || paymentStatus === "Unpaid" || paymentStatus === "ReceiptUploaded";
 }
 
-export function conversationToAdminMessageItem(
+function conversationToAdminMessageItem(
   conversation: ConversationSummary,
   isUnread = false,
 ): AdminMessageItem {
@@ -44,7 +44,7 @@ export function conversationToAdminMessageItem(
  * Build a payment-notice row from subscription overview when the hall needs
  * payment attention and has no inbox conversation yet.
  */
-export function subscriptionHallToPaymentNoticeItem(input: {
+function subscriptionHallToPaymentNoticeItem(input: {
   hallId: string;
   hallName: string;
   ownerName: string;

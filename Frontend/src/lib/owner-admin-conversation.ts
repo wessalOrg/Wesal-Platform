@@ -3,18 +3,10 @@ import { conversationPreviewTitle } from "@/lib/conversation-display";
 import type { UiLang } from "@/lib/language";
 import { conversationTimeValue } from "@/lib/conversation-mapper";
 import type { ConversationSummary } from "@/types/messages";
-
-const ADMIN_NAME =
-  /^(الإدارة|ادارة|إدارة المنصة|إدارة وصال|فريق وصال|Wesal Team|Admin|Administrator|Wesal Admin|مشرف)(?=$|[\s\-–—])/i;
-
-const PLATFORM_PARTICIPANT_ID = /^(system|admin)$/i;
+import { isAdministrationConversation } from "@/lib/conversation-classification";
 
 function hallKey(item: ConversationSummary): string {
   return (item.hallId ?? "").trim().toLowerCase();
-}
-
-function participantKey(item: ConversationSummary): string {
-  return (item.otherParticipantId ?? "").trim().toLowerCase();
 }
 
 /**
@@ -25,11 +17,7 @@ function participantKey(item: ConversationSummary): string {
 export function isOwnerAdminConversation(
   item: ConversationSummary,
 ): boolean {
-  if (item.kind === "AdminAccount") return true;
-  if (PLATFORM_PARTICIPANT_ID.test(participantKey(item))) return true;
-  // Only the counterparty's own name. A booking receipt or a seeker message must not
-  // be relabeled "إدارة وصال" because the latest preview happens to mention the platform.
-  return ADMIN_NAME.test((item.otherParticipantName ?? "").trim());
+  return isAdministrationConversation(item);
 }
 
 /**
@@ -72,9 +60,6 @@ export function pickOwnerAdminConversation(
     const unscopedAdmin = adminItems.filter((item) => !hallKey(item));
     if (unscopedAdmin.length) return oldestInPool(unscopedAdmin);
 
-    const forHall = items.filter((item) => hallKey(item) === needle);
-    // Approval creates the owner/Admin thread first; only use it when it is the sole hall row.
-    if (forHall.length === 1) return forHall[0];
     return null;
   }
 

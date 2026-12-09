@@ -81,7 +81,7 @@ async function mount(page: Page, mode = "create", lang = "en") {
   }
   return errors;
 }
-const gallery = (page: Page, mode: string) => page.locator(mode === "create" ? "input#hall-photos" : "#hall-mgmt-photos-add");
+const gallery = (page: Page, mode: string) => page.locator(mode === "create" ? "input#hall-photos" : "input#hall-mgmt-photos");
 async function names(page: Page) { return page.evaluate(() => (window as HarnessWindow).form.values.photos.map(file => file.name)); }
 async function choose(page: Page, mode: string, files: FilePayload[]) {
   if (files.some(file => !file.mimeType)) {

@@ -1,7 +1,7 @@
 /** Backend AccountRequestReviewLimits.MaximumReasonLength */
 export const ADMIN_PHOTOGRAPHER_REJECT_REASON_MAX = 500;
 
-export type AdminPhotographerRejectReasonIssue = "required" | "tooLong";
+type AdminPhotographerRejectReasonIssue = "required" | "tooLong";
 
 export function validateAdminPhotographerRejectReason(
   reason: string,

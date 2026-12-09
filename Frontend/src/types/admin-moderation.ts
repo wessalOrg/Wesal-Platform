@@ -2,7 +2,7 @@ import type { PagedResult } from "@/types/posts";
 
 export type AdminModerationContentKind = "post" | "offer";
 
-export type AdminModerationOwnerRole =
+type AdminModerationOwnerRole =
   | "EventCoordinator"
   | "Photographer"
   | string;
@@ -57,10 +57,6 @@ export type AdminActionResult = {
   success: boolean;
   removedCount: number;
   removedItems: Record<string, number>;
-};
-
-export type DeleteContentPayload = {
-  reason: string;
 };
 
 export type CreateAccountLockPayload = {

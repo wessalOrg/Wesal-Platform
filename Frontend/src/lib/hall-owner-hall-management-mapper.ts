@@ -25,13 +25,13 @@ export const OWNER_HALL_DETAILS_PATH = (hallId: string) =>
 
 export const UPDATE_OWNER_HALL_PATH = OWNER_HALL_DETAILS_PATH;
 
-export type OwnerHallPhotoDto = {
+type OwnerHallPhotoDto = {
   id?: string | null;
   url?: string | null;
   displayOrder?: number | null;
 };
 
-export type OwnerHallDetailsDto = {
+type OwnerHallDetailsDto = {
   hallId?: string | null;
   hallName?: string | null;
   mainImageUrl?: string | null;
@@ -108,7 +108,7 @@ function mapPhotos(dto: OwnerHallDetailsDto): ExistingHallPhoto[] {
 /**
  * Backend: IsEditable is independent of approval status (Pending/Approved/Rejected).
  */
-export function resolveHallEditability(
+function resolveHallEditability(
   dto: OwnerHallDetailsDto,
 ): HallEditability {
   if (dto.isEditable === false) return "locked";

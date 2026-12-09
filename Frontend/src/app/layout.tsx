@@ -5,9 +5,8 @@ import { AiAssistantProvider } from "@/components/assistant/AiAssistantProvider"
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import HallOwnerAudioAlerts from "@/components/halls/notifications/HallOwnerAudioAlerts";
 import NotificationEventsBridge from "@/components/notifications/NotificationEventsBridge";
-import NotificationToastHost from "@/components/notifications/NotificationToastHost";
-import PwaInstallBanner from "@/components/pwa/PwaInstallBanner";
 import PwaRegister from "@/components/pwa/PwaRegister";
+import DeferredAppChrome from "@/components/layout/DeferredAppChrome";
 import { AudioPermissionProvider } from "@/hooks/useAudioPermission";
 import MessagesInboxPanelHost from "@/components/messages/MessagesInboxPanelHost";
 import { MessagesInboxProvider } from "@/components/messages/MessagesInboxProvider";
@@ -133,9 +132,8 @@ export default function RootLayout({
                 <MessagesInboxProvider>
                   <NotificationEventsBridge />
                   <AiAssistantProvider>{children}</AiAssistantProvider>
-                  <NotificationToastHost />
                   <MessagesInboxPanelHost />
-                  <PwaInstallBanner />
+                  <DeferredAppChrome />
                 </MessagesInboxProvider>
               </LanguageProvider>
             </UserProfileProvider>

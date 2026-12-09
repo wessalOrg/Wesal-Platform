@@ -120,7 +120,7 @@ type ProblemDetails = {
   status?: number;
 };
 
-export type AiChatTurn = {
+type AiChatTurn = {
   text: string;
   variant: AiChatVariant;
   halls: AiRecommendedHall[];
@@ -158,7 +158,7 @@ export function validateChatQuestion(raw: string): string | null {
  * Only used to pick the loading skeleton while a turn is in flight. The backend
  * owns intent classification now; the choice no longer routes the request.
  */
-export function isUsageQuestion(text: string): boolean {
+function isUsageQuestion(text: string): boolean {
   return (
     /(اشتراك|تجديد|أدفع|ادفع|كيف\s+أدفع|كيف\s+ادفع|رسوم\s+الاشتراك|subscription|renew|how\s+do\s+i\s+pay|how\s+can\s+i\s+pay|\bpayment\b)/i.test(
       text,
@@ -478,7 +478,7 @@ async function postChat<T>(
   });
 }
 
-export type AiChatSendOptions = {
+type AiChatSendOptions = {
   signal?: AbortSignal;
   /** Where the user is (validated pathname only). */
   page?: AssistantPageContext | null;

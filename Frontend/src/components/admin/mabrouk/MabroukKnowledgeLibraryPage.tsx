@@ -249,6 +249,7 @@ export default function MabroukKnowledgeLibraryPage() {
 
       {editorOpen ? (
         <MabroukKnowledgeEditor
+          key={selected?.id ?? (selected?.key ? `builtin:${selected.key}` : "new")}
           article={selected}
           onClose={() => { setEditorOpen(false); setSelected(null); }}
           onSaved={(saved) => { setSelected(saved); void load(); }}

@@ -15,6 +15,7 @@ export function conversationHallLabel(
   item: Pick<ConversationSummary, "hallId" | "hallName">,
   lang: UiLang,
 ): string {
+  if (!item?.hallId?.trim()) return "";
   return (
     localizeHallName(item?.hallId ?? "", item?.hallName ?? "", lang).trim() || t("common.hall")
   );
@@ -31,7 +32,7 @@ export function conversationPreviewTitle(
       .replace(/^صاحب قاعة\s*/u, "Owner of ")
       .replace(/^صاحب\s+/u, "Owner · ");
   }
-  return conversationHallLabel(item, lang);
+  return conversationHallLabel(item, lang) || t("common.user");
 }
 
 export function conversationPreviewSubtitle(
@@ -55,8 +56,13 @@ export function conversationPeerRoleLabel(options: {
   viewerIsAdmin: boolean;
   peerIsAdmin?: boolean;
   peerIsCustomer?: boolean;
+  peerIsProvider?: boolean;
+  peerRole?: "EventCoordinator" | "Photographer" | null;
 }): string {
   if (options.peerIsAdmin) return t("messages.role.admin");
+  if (options.peerRole === "EventCoordinator") return t("posts.role.coordinator");
+  if (options.peerRole === "Photographer") return t("posts.role.photographer");
+  if (options.peerIsProvider) return t("messages.role.provider");
   if (options.peerIsCustomer) return t("messages.role.customer");
   if (options.viewerIsAdmin) return t("messages.role.owner");
   if (options.viewerIsHallOwner) return t("messages.role.user");

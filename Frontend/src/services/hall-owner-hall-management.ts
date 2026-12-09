@@ -54,6 +54,24 @@ function ownerHallManagementUsesMock(): boolean {
   return !token || token.startsWith("stub-");
 }
 
+const demoHallObjectUrls = new Map<string, Set<string>>();
+
+function revokeDemoHallObjectUrls(hallId: string) {
+  const urls = demoHallObjectUrls.get(hallId);
+  if (!urls) return;
+  for (const url of urls) URL.revokeObjectURL(url);
+  urls.clear();
+}
+
+function trackDemoHallObjectUrl(hallId: string, url: string) {
+  let urls = demoHallObjectUrls.get(hallId);
+  if (!urls) {
+    urls = new Set();
+    demoHallObjectUrls.set(hallId, urls);
+  }
+  urls.add(url);
+}
+
 type DemoHallSeed = Pick<
   HallOwnerHallDetails,
   | "name"
@@ -214,18 +232,27 @@ export async function updateOwnerHall(
   const hasNewFiles = Boolean(values.mainPhoto) || values.photos.length > 0;
 
   if (ownerHallManagementUsesMock()) {
+    revokeDemoHallObjectUrls(hallId);
     const current = buildDemoHallDetails(hallId);
     const keptPhotos = values.existingPhotos.map((photo) => ({
       id: photo.id,
       url: photo.url,
       apiUrl: photo.apiUrl,
     }));
-    const addedPhotos = values.photos.map((file, index) => ({
-      id: `new-${file.name}-${file.lastModified}-${index}`,
-      url: URL.createObjectURL(file),
-    }));
+    const addedPhotos = values.photos.map((file, index) => {
+      const url = URL.createObjectURL(file);
+      trackDemoHallObjectUrl(hallId, url);
+      return {
+        id: `new-${file.name}-${file.lastModified}-${index}`,
+        url,
+      };
+    });
     const coverUrl = values.mainPhoto
-      ? URL.createObjectURL(values.mainPhoto)
+      ? (() => {
+          const url = URL.createObjectURL(values.mainPhoto!);
+          trackDemoHallObjectUrl(hallId, url);
+          return url;
+        })()
       : values.coverPhotoUrl ?? addedPhotos[0]?.url ?? keptPhotos[0]?.url ?? null;
     return {
       ...current,

@@ -12,7 +12,7 @@ import { isDemoModeEnabled } from "@/lib/demo-mode";
 import type { IncomingRealtimeMessage } from "@/types/messages";
 
 type MessageHandler = (payload: IncomingRealtimeMessage) => void;
-export type UnreadCountsPayload = {
+type UnreadCountsPayload = {
   conversationId?: string | null;
   unreadMessageCount?: number;
   totalUnreadCount?: number;
@@ -76,6 +76,7 @@ type ConversationHub = {
   startPromise: Promise<HubConnection | null> | null;
   inbox: Set<MessageHandler>;
   unread: Set<UnreadHandler>;
+  reconnected: Set<() => void>;
   threads: Map<string, Set<MessageHandler>>;
   joined: Set<string>;
   memberships: Map<string, Promise<void>>;
@@ -83,6 +84,13 @@ type ConversationHub = {
   sentOpenConversationId: string | null;
   presence: Promise<void>;
   unsubscribeAccount: () => void;
+  /** Transient start failures since the last successful connection. */
+  failures: number;
+  /** Auth rejection for this token must not be retried. */
+  denied: boolean;
+  lastAttempt: number;
+  retryTimer: ReturnType<typeof setTimeout> | null;
+  unsubscribeResume: () => void;
 };
 let currentHub: ConversationHub | null = null;
 
@@ -90,15 +98,75 @@ function isCurrent(record: ConversationHub): boolean {
   return record.active && currentHub === record && isCurrentAuthenticatedAccount(record.account);
 }
 
+function hasConsumers(record: ConversationHub): boolean {
+  return Boolean(
+    record.inbox.size ||
+      record.unread.size ||
+      record.reconnected.size ||
+      record.threads.size ||
+      record.openConversationId,
+  );
+}
+
+function isAuthenticationRejection(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const status = "statusCode" in error ? error.statusCode : undefined;
+  if (status === 401 || status === 403) return true;
+  return error instanceof Error && "errorType" in error &&
+    error.errorType === "FailedToNegotiateWithServerError" &&
+    /: Status code '(401|403)'$/.test(error.message);
+}
+
+function clearRetry(record: ConversationHub): void {
+  if (record.retryTimer !== null) {
+    clearTimeout(record.retryTimer);
+    record.retryTimer = null;
+  }
+}
+
+function scheduleRetry(record: ConversationHub, delay: number): void {
+  if (
+    !isCurrent(record) ||
+    !hasConsumers(record) ||
+    record.denied ||
+    record.startPromise ||
+    record.retryTimer !== null ||
+    record.connection.state !== HubConnectionState.Disconnected
+  ) {
+    return;
+  }
+  record.retryTimer = setTimeout(() => {
+    record.retryTimer = null;
+    void ensureStarted(record);
+  }, delay);
+}
+
+function resumeConversationHub(record: ConversationHub): void {
+  if (
+    document.visibilityState !== "visible" ||
+    navigator.onLine === false ||
+    !record.failures ||
+    record.denied ||
+    !hasConsumers(record)
+  ) {
+    return;
+  }
+  const cooldown = Math.min(1000 * 2 ** (record.failures - 1), 30_000);
+  scheduleRetry(record, Math.max(1000, record.lastAttempt + cooldown - Date.now()));
+}
+
 function stopHub(record: ConversationHub): void {
   if (!record.active) return;
   record.active = false;
   if (currentHub === record) currentHub = null;
+  clearRetry(record);
+  record.unsubscribeResume();
   record.unsubscribeAccount();
   record.connection.off("MessageReceived");
   record.connection.off("UnreadCountsUpdated");
   record.inbox.clear();
   record.unread.clear();
+  record.reconnected.clear();
   record.threads.clear();
   record.joined.clear();
   record.memberships.clear();
@@ -108,7 +176,7 @@ function stopHub(record: ConversationHub): void {
 }
 
 function releaseUnusedHub(record: ConversationHub): void {
-  if (!record.inbox.size && !record.unread.size && !record.threads.size && !record.openConversationId) {
+  if (!record.inbox.size && !record.unread.size && !record.reconnected.size && !record.threads.size && !record.openConversationId) {
     stopHub(record);
   }
 }
@@ -156,21 +224,46 @@ function restoreSubscriptions(record: ConversationHub): void {
 }
 
 function ensureStarted(record: ConversationHub): Promise<HubConnection | null> {
-  if (!isCurrent(record)) return Promise.resolve(null);
-  if (record.connection.state === HubConnectionState.Connected) return Promise.resolve(record.connection);
+  if (!isCurrent(record) || record.denied) return Promise.resolve(null);
+  if (record.connection.state === HubConnectionState.Connected) {
+    record.failures = 0;
+    return Promise.resolve(record.connection);
+  }
   if (record.startPromise) return record.startPromise;
   // Automatic reconnect owns the transport until it succeeds or closes.
   if (record.connection.state !== HubConnectionState.Disconnected) return Promise.resolve(null);
+  if (navigator.onLine === false) {
+    // Keep consumers eligible for a later online resume without a start storm.
+    record.failures = Math.max(1, record.failures);
+    return Promise.resolve(null);
+  }
+  record.lastAttempt = Date.now();
+  let retryAfterFailure = false;
   const pending = record.connection.start().then(async () => {
     if (!isCurrent(record)) {
       // Some transports finish start after stop was requested. Never resurrect that hub.
       await record.connection.stop().catch(() => undefined);
       return null;
     }
+    record.failures = 0;
     restoreSubscriptions(record);
     return record.connection;
-  }).catch(() => null).finally(() => {
+  }).catch((error: unknown) => {
+    if (!isCurrent(record)) return null;
+    if (isAuthenticationRejection(error)) {
+      record.denied = true;
+      clearRetry(record);
+      return null;
+    }
+    record.failures += 1;
+    // Schedule only after startPromise clears so the retry is not skipped as "in flight".
+    retryAfterFailure = record.failures <= 6;
+    return null;
+  }).finally(() => {
     if (record.startPromise === pending) record.startPromise = null;
+    if (retryAfterFailure && isCurrent(record)) {
+      scheduleRetry(record, Math.min(1000 * 2 ** (record.failures - 1), 30_000));
+    }
   });
   record.startPromise = pending;
   return pending;
@@ -190,18 +283,34 @@ function getHub(): ConversationHub | null {
     .build();
   const record: ConversationHub = {
     account, connection, active: true, startPromise: null,
-    inbox: new Set(), unread: new Set(), threads: new Map(), joined: new Set(), memberships: new Map(),
+    inbox: new Set(), unread: new Set(), reconnected: new Set(), threads: new Map(), joined: new Set(), memberships: new Map(),
     openConversationId: null, sentOpenConversationId: null, presence: Promise.resolve(),
     unsubscribeAccount: () => undefined,
+    failures: 0, denied: false, lastAttempt: 0, retryTimer: null,
+    unsubscribeResume: () => undefined,
   };
   currentHub = record;
   record.unsubscribeAccount = subscribeAuthenticatedAccount(() => {
     if (!isCurrentAuthenticatedAccount(account)) stopHub(record);
   });
+  const onResume = () => resumeConversationHub(record);
+  window.addEventListener("online", onResume);
+  window.addEventListener("focus", onResume);
+  document.addEventListener("visibilitychange", onResume);
+  record.unsubscribeResume = () => {
+    window.removeEventListener("online", onResume);
+    window.removeEventListener("focus", onResume);
+    document.removeEventListener("visibilitychange", onResume);
+  };
   connection.on("MessageReceived", (raw: unknown) => {
     if (!isCurrent(record)) return;
     const payload = mapRealtime(raw);
-    if (!payload) return;
+    if (!payload) {
+      // Missing/invalid identity cannot safely create a bubble or arithmetic delta.
+      // Reuse the session-owned REST invalidation channel; never invent a message ID.
+      record.reconnected.forEach(handler => { if (isCurrent(record)) handler(); });
+      return;
+    }
     // Recheck for each consumer: a callback may itself log out or switch accounts.
     record.threads.get(payload.conversationId)?.forEach(handler => { if (isCurrent(record)) handler(payload); });
     record.inbox.forEach(handler => { if (isCurrent(record)) handler(payload); });
@@ -213,13 +322,19 @@ function getHub(): ConversationHub | null {
   });
   connection.onreconnected(() => {
     if (!isCurrent(record)) return;
+    record.failures = 0;
     record.joined.clear();
     record.sentOpenConversationId = null;
     restoreSubscriptions(record);
+    record.reconnected.forEach(handler => { if (isCurrent(record)) handler(); });
   });
   connection.onclose(() => {
     record.joined.clear();
     record.sentOpenConversationId = null;
+    // Automatic reconnect has exhausted; keep consumers eligible for bounded resume recovery.
+    if (isCurrent(record) && hasConsumers(record) && !record.denied) {
+      record.failures = Math.max(1, record.failures);
+    }
   });
   return record;
 }
@@ -259,6 +374,16 @@ export function subscribeUnreadCounts(onUpdate: UnreadHandler): () => void {
   return () => { record.unread.delete(onUpdate); releaseUnusedHub(record); };
 }
 
+/** Reconnects and unidentifiable deliveries invalidate REST snapshots, not message identity. */
+export function subscribeConversationReconnect(onReconnect: () => void): () => void {
+  if (usesMockRealtime()) return () => undefined;
+  const record = getHub();
+  if (!record) return () => undefined;
+  record.reconnected.add(onReconnect);
+  void ensureStarted(record);
+  return () => { record.reconnected.delete(onReconnect); releaseUnusedHub(record); };
+}
+
 /** Tell the current account's hub which conversation is actively being read. */
 export function setConversationOpen(conversationId: string | null): void {
   if (usesMockRealtime()) return;
@@ -273,13 +398,13 @@ export function setConversationOpen(conversationId: string | null): void {
 }
 
 /** Hub mark-read supplements REST, which remains the source of truth. */
-export function markConversationReadOnHub(conversationId: string): void {
+export function markConversationReadOnHub(conversationId: string, stillViewing: () => boolean = () => true): void {
   const id = conversationId.trim();
-  if (!id || usesMockRealtime()) return;
+  if (!id || usesMockRealtime() || !stillViewing()) return;
   const record = getHub();
   if (!record) return;
   void ensureStarted(record).then(async hub => {
-    if (hub && isCurrent(record)) await hub.invoke("MarkConversationRead", id);
+    if (hub && isCurrent(record) && stillViewing()) await hub.invoke("MarkConversationRead", id);
   }).catch(() => undefined).finally(() => releaseUnusedHub(record));
 }
 

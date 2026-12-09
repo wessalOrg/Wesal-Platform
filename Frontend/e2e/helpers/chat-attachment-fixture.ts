@@ -7,6 +7,7 @@ import en from "../../src/i18n/messages/en";
 let bundle: string;
 test.beforeAll(async () => {
   const mocks: Record<string, string> = {
+    "@/components/posts/PostInquiryButton": "export default()=>null;",
     "next/navigation": "export const usePathname=()=>'/messages';",
     "@/hooks/useAccountAccess": "export const useAccountAccess=()=>({isHallOwner:false});",
     "@/i18n": `const catalogs=${JSON.stringify({ ar, en })};export const t=key=>catalogs[window.chatLang||'en'][key]??key;export const useT=()=>t;export const useTranslateLang=()=>window.chatLang||'en';`,
@@ -38,7 +39,7 @@ test.beforeAll(async () => {
         return <><button id="mount" onClick={()=>setShown(v=>!v)}>Mount</button><button id="thread-A" onClick={()=>setId('thread-A')}>A</button>
           <button id="thread-B" onClick={()=>setId('thread-B')}>B</button>{shown&&<Probe conversationId={id} ownerKey={auth?.user?.id||null}/>}</>}
       createRoot(document.getElementById('root')).render(window.chatStrict?<React.StrictMode><Root/></React.StrictMode>:<Root/>);`, loader: "tsx", resolveDir: process.cwd() },
-    bundle: true, write: false, platform: "browser", format: "iife", jsx: "automatic", tsconfig: path.resolve("tsconfig.json"),
+    bundle: true, write: false, platform: "browser", format: "iife", jsx: "automatic", loader: { ".css": "empty" }, tsconfig: path.resolve("tsconfig.json"),
     define: { "process.env.NODE_ENV": '"development"', "process.env.NEXT_PUBLIC_API_BASE_URL": '"http://localhost:3000/api/v1"',
       "process.env.VERCEL_ENV": "undefined", "process.env.NEXT_PUBLIC_DEMO_MODE": '"false"' },
     plugins: [{ name: "chat-shell", setup(builder) {

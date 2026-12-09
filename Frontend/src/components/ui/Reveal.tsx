@@ -44,11 +44,12 @@ export default function Reveal({
     const node = ref.current;
     if (!node) return;
 
+    let revealTimer: number | null = null;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           if (delay > 0) {
-            window.setTimeout(() => setVisible(true), delay);
+            revealTimer = window.setTimeout(() => setVisible(true), delay);
           } else {
             setVisible(true);
           }
@@ -59,7 +60,10 @@ export default function Reveal({
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (revealTimer != null) window.clearTimeout(revealTimer);
+    };
   }, [delay, prefersReducedMotion]);
 
   const Tag = as;

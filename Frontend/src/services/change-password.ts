@@ -11,7 +11,7 @@ export type ChangePasswordInput = {
   confirmPassword: string;
 };
 
-export type ChangePasswordField =
+type ChangePasswordField =
   | "currentPassword"
   | "newPassword"
   | "confirmPassword";
@@ -49,7 +49,7 @@ function passwordIssueKey(
   }
 }
 
-export function validateChangePassword(
+function validateChangePassword(
   input: ChangePasswordInput,
 ): ChangePasswordFieldErrors {
   const fields: ChangePasswordFieldErrors = {};

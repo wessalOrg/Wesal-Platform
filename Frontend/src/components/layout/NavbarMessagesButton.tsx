@@ -23,7 +23,7 @@ export default function NavbarMessagesButton({ onNavigate }: NavbarMessagesButto
   const router = useRouter();
   const identity = useUserIdentity();
   const inbox = useOptionalMessagesInbox();
-  const { count, ready } = useUnreadCount();
+  const { count, ready, error } = useUnreadCount();
 
   if (!identity.authenticated) return null;
 
@@ -49,10 +49,14 @@ export default function NavbarMessagesButton({ onNavigate }: NavbarMessagesButto
           active ? " seeker-dash-notify--open" : ""
         }${unread > 0 ? " seeker-dash-notify--has-unread" : ""}`}
         aria-label={
-          unread > 0
-            ? `${t("nav.messages")} — ${t("messages.unreadCount", { count: unread })}`
+          !ready ? `${t("nav.messages")} — ${error ?? t("messages.unreadLoading")}` : unread > 0
+            ? `${t("nav.messages")} — ${t("messages.unreadTotal", { count: unread })}`
             : t("nav.messages")
         }
+        aria-busy={!ready && !error}
+        aria-haspopup={inbox?.canUseMessaging ? "dialog" : undefined}
+        aria-expanded={inbox?.canUseMessaging ? inbox.isOpen : undefined}
+        aria-controls={inbox?.isOpen ? "messages-inbox-panel" : undefined}
         data-testid="navbar-messages-trigger"
         onClick={open}
       >

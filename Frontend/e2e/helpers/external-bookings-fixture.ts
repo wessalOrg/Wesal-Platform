@@ -7,12 +7,13 @@ export const secondHallId = "65f2676c-d018-4492-852f-084ecdbaf089";
 export const legacy = JSON.stringify([{ id: "manual-legacy-test", hallId, customerName: "LEGACY ONLY", date: "2026-11-16", timeFrom: "10:00", timeTo: "12:00" }]);
 type Row = { bookingId: string; hallId: string; date: string; source: string; status: string; slotStarts: string[]; revision: number; customerName: string; phone: string; eventType: string; notes: string; [key: string]: unknown };
 
-export async function setupExternalBookings(page: Page, options: { existing?: boolean; expired?: boolean; loseFirstResponse?: boolean; ambiguous5xx?: boolean; twoHalls?: boolean; disjoint?: boolean; rejectRetry?: boolean } = {}) {
+export async function setupExternalBookings(page: Page, options: { existing?: boolean; expired?: boolean; loseFirstResponse?: boolean; ambiguous5xx?: boolean; twoHalls?: boolean; disjoint?: boolean; rejectRetry?: boolean; origin?: string } = {}) {
   // Calendar "today" belongs to the browser timezone, including either side of UTC midnight.
   const date = await page.evaluate(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   });
+  const appOrigin = (options.origin ?? (test.info().project.use.baseURL as string)).replace(/\/$/, "");
   const rows: Row[] = options.existing ? [{ bookingId, hallId, date, source: "ExternalManual", status: "Confirmed", slotStarts: ["14:00:00", "15:00:00"], revision: 1, customerName: "External Customer", phone: "0599123456", eventType: "wedding", notes: "", timeRange: "14:00 - 16:00", guests: null, totalAmount: null, amountReceivedExternally: null, confirmedAt: date + "T10:00:00Z", cancelledAt: null, canEdit: true, canCancel: true, canDelete: false, canConfirmDeposit: false }] : [];
   if (options.disjoint) { rows[0].slotStarts = ["10:00:00", "12:00:00"]; rows[0].timeRange = "10:00 - 13:00"; }
   const keys: string[] = []; const revisions: string[] = []; const submissions: Array<{ path: string; input: unknown }> = []; let lost = false;
@@ -25,7 +26,7 @@ export async function setupExternalBookings(page: Page, options: { existing?: bo
   }, { legacy });
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
-    if (!url.pathname.startsWith("/api/v1/") && url.origin === new URL(test.info().project.use.baseURL as string).origin) return route.continue();
+    if (!url.pathname.startsWith("/api/v1/") && url.origin === new URL(appOrigin).origin) return route.continue();
     const path = url.pathname.replace(/^\/api\/v1/, ""); const method = route.request().method();
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
     if (method === "OPTIONS") return json({});
@@ -62,7 +63,7 @@ export async function setupExternalBookings(page: Page, options: { existing?: bo
     }
     return json({});
   });
-  await page.goto(`/owner/calendar?hall=${hallId}`);
+  await page.goto(`${appOrigin}/owner/calendar?hall=${hallId}`);
   await expect(page.getByTestId("owner-bookings-calendar-page")).toBeVisible();
   return { rows, keys, revisions, date, submissions };
 }

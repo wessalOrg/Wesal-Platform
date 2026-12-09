@@ -38,7 +38,7 @@ export function readProfileAvatar(userId: string): string | null {
   }
 }
 
-export function writeProfileAvatar(userId: string, dataUrl: string): void {
+function writeProfileAvatar(userId: string, dataUrl: string): void {
   if (typeof window === "undefined" || !userId) return;
   localStorage.setItem(storageKey(userId), dataUrl);
   window.dispatchEvent(
@@ -46,7 +46,7 @@ export function writeProfileAvatar(userId: string, dataUrl: string): void {
   );
 }
 
-export function clearProfileAvatar(userId: string): void {
+function clearProfileAvatar(userId: string): void {
   if (typeof window === "undefined" || !userId) return;
   localStorage.removeItem(storageKey(userId));
   window.dispatchEvent(
@@ -67,7 +67,7 @@ export function syncProfileAvatar(
   }
 }
 
-export type ProfileAvatarReadIssue = "type" | "size" | "read";
+type ProfileAvatarReadIssue = "type" | "size" | "read";
 
 function compressDataUrl(dataUrl: string): Promise<string> {
   return new Promise((resolve) => {
@@ -93,33 +93,6 @@ function compressDataUrl(dataUrl: string): Promise<string> {
     };
     image.onerror = () => resolve(dataUrl);
     image.src = dataUrl;
-  });
-}
-
-export function readImageFileAsDataUrl(
-  file: File,
-): Promise<{ ok: true; dataUrl: string } | { ok: false; issue: ProfileAvatarReadIssue }> {
-  if (!ACCEPTED.has(file.type)) {
-    return Promise.resolve({ ok: false, issue: "type" });
-  }
-  if (file.size > MAX_BYTES) {
-    return Promise.resolve({ ok: false, issue: "size" });
-  }
-
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onerror = () => resolve({ ok: false, issue: "read" });
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : "";
-      if (!dataUrl.startsWith("data:image/")) {
-        resolve({ ok: false, issue: "read" });
-        return;
-      }
-      void compressDataUrl(dataUrl).then((compressed) => {
-        resolve({ ok: true, dataUrl: compressed });
-      });
-    };
-    reader.readAsDataURL(file);
   });
 }
 

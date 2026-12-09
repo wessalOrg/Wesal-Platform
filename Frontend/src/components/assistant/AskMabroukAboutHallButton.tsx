@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/assistant/ai-assistant-fab.css";
 import { useAiAssistantLauncher } from "@/components/assistant/AiAssistantContext";
 import { useT } from "@/i18n";
 

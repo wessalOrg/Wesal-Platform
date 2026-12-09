@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   useLayoutEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -16,7 +17,7 @@ const COMPOSER_BASE_HEIGHT_PX = 44; // h-11 — match attach + send
 const COMPOSER_MAX_HEIGHT_PX = 112;
 
 type MessageComposerProps = {
-  id: string;
+  id?: string;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -55,6 +56,10 @@ export default function MessageComposer({
   promptAttach = false,
 }: MessageComposerProps) {
   const t = useT();
+  const instanceId = useId();
+  const fieldId = `${id || "message-draft"}-${instanceId}`;
+  const hintId = `${fieldId}-attachment-hint`;
+  const statusId = `${fieldId}-attachment-status`;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -125,11 +130,11 @@ export default function MessageComposer({
       onDrop={onDrop}
       aria-busy={attachmentBusy || undefined}
     >
-      <label className="sr-only" htmlFor={id}>
+      <label className="sr-only" htmlFor={fieldId}>
         {t("messages.composerPlaceholder")}
       </label>
       {promptAttach && !attachmentPreviewUrl ? (
-        <p className="text-xs font-semibold text-[var(--wesal-maroon)]" data-testid="message-attach-hint">
+        <p id={hintId} className="text-xs font-semibold text-[var(--wesal-maroon)]" data-testid="message-attach-hint">
           {t("messages.attachPaymentHint")}
         </p>
       ) : null}
@@ -158,7 +163,7 @@ export default function MessageComposer({
           </button>
         </div>
       ) : null}
-      {attachmentBusy ? <p role="status" className="mb-2 text-xs text-[var(--wesal-muted)]">{t("messages.attaching")}</p> : null}
+      {attachmentBusy ? <p id={statusId} role="status" className="mb-2 text-xs text-[var(--wesal-muted)]">{t("messages.attaching")}</p> : null}
       <div className="flex items-center gap-2">
         {onPickAttachment ? (
           <>
@@ -193,7 +198,8 @@ export default function MessageComposer({
         ) : null}
         <textarea
           ref={fieldRef}
-          id={id}
+          id={fieldId}
+          aria-describedby={[promptAttach && !attachmentPreviewUrl ? hintId : null, attachmentBusy ? statusId : null].filter(Boolean).join(" ") || undefined}
           rows={1}
           value={value}
           disabled={disabled || attachmentBusy}

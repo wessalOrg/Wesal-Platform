@@ -9,6 +9,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
+import { useInboxDialogFocus } from "@/hooks/useInboxDialogFocus";
 import { useSearchParams } from "next/navigation";
 import ConversationList from "@/components/messages/ConversationList";
 import MessagesErrorBoundary from "@/components/messages/MessagesErrorBoundary";
@@ -21,9 +23,10 @@ import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useAdminChat } from "@/hooks/useAdminChat";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
+import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { useT } from "@/i18n";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
-import { findThreadContextCard } from "@/lib/conversation-mapper";
+import { useConversationContext } from "@/hooks/useConversationContext";
 import { isOwnerAdminConversation, ownerConversationTitle } from "@/lib/owner-admin-conversation";
 import { floatingPanelBounds } from "@/lib/floating-panel-bounds";
 import {
@@ -86,7 +89,7 @@ export default function MessagesInboxPanel() {
   const unread = unreadReady ? unreadCount : 0;
   const lang = useUiLang();
   const promptAttach = useSearchParams().get("attach") === "1";
-  const { isHallOwner, isAdmin } = useAccountAccess();
+  const { isHallOwner, isAdmin, isProfessional } = useAccountAccess();
   const {
     isOpen,
     selectedId,
@@ -126,6 +129,7 @@ export default function MessagesInboxPanel() {
   const [size, setSize] = useState<PanelSize>(() => readStoredPanelSize() ?? DEFAULT_SIZE);
 
   const selected = conversations.find((item) => item.conversationId === selectedId) ?? null;
+  const peerRole = useConversationPeerRole(isOpen ? selected : null);
   const showThread = Boolean(selectedId);
   const isWide = size.width >= PANEL_WIDE_BREAKPOINT_PX;
 
@@ -189,6 +193,7 @@ export default function MessagesInboxPanel() {
     if (!isOpen) return;
     place();
   }, [isOpen, place]);
+  useInboxDialogFocus(panelRef, isOpen, closeInbox);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -203,15 +208,6 @@ export default function MessagesInboxPanel() {
       window.removeEventListener("orientationchange", onResize);
     };
   }, [isOpen, place]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeInbox();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen, closeInbox]);
 
   const onResizePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;
@@ -310,13 +306,13 @@ export default function MessagesInboxPanel() {
     handle.addEventListener("pointercancel", onUp);
   };
 
-  if (!isOpen) return null;
+  const inquiryContext = useConversationContext(selectedId, thread?.messages);
+  if (!isOpen || typeof document === "undefined") return null;
 
   const peerIsAdmin = selected
     ? isOwnerAdminConversation(selected)
     : false;
   const adminAccountThread = selected ? isAdminAccountConversation(selected) : false;
-  const inquiryContext = findThreadContextCard(thread?.messages);
   const threadTitle = selected
     ? peerIsAdmin || isHallOwner
       ? ownerConversationTitle(selected, lang)
@@ -340,12 +336,15 @@ export default function MessagesInboxPanel() {
         viewerIsHallOwner: isHallOwner,
         viewerIsAdmin: isAdmin,
         peerIsAdmin: adminAccountThread,
+        peerIsCustomer: isProfessional && selected?.kind === "CustomerProvider",
+        peerIsProvider: !isProfessional && selected?.kind === "CustomerProvider",
+        peerRole,
       });
 
   const iconBtnClass =
     "inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--wesal-maroon)]/45 bg-white text-[var(--wesal-maroon)] shadow-[0_4px_12px_rgba(193,123,127,0.16)] transition hover:border-[var(--wesal-maroon)] hover:bg-[var(--wesal-maroon)] hover:text-white";
 
-  return (
+  return createPortal(
     <MessagesErrorBoundary>
     <div
       className="fixed inset-0 z-[200]"
@@ -356,6 +355,8 @@ export default function MessagesInboxPanel() {
         type="button"
         className="absolute inset-0 cursor-default bg-transparent"
         aria-label={t("common.close")}
+        tabIndex={-1}
+        aria-hidden="true"
         onClick={closeInbox}
       />
       <div
@@ -364,6 +365,7 @@ export default function MessagesInboxPanel() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="messages-inbox-title"
+        tabIndex={-1}
         data-inbox-size={isWide ? "expanded" : "compact"}
         data-resizing="false"
         className="wesal-messages-inbox-panel absolute flex flex-col overflow-hidden rounded-2xl border border-[var(--wesal-maroon)]/25 bg-[var(--wesal-pink)] shadow-[0_18px_44px_rgba(90,55,45,0.22)]"
@@ -382,7 +384,7 @@ export default function MessagesInboxPanel() {
             {unread > 0 ? (
               <span
                 className="inline-flex h-[1.15rem] min-w-[1.15rem] shrink-0 items-center justify-center rounded-full bg-[#c62828] px-1 text-[0.62rem] font-extrabold leading-none text-white"
-                aria-label={t("messages.unreadCount", { count: unread })}
+                aria-label={t("messages.unreadTotal", { count: unread })}
                 data-testid="messages-inbox-unread"
               >
                 {unread > 9 ? "9+" : unread}
@@ -462,7 +464,7 @@ export default function MessagesInboxPanel() {
                     {inquiryContext ? (
                       <ProductInquiryCard
                         context={inquiryContext}
-                        variant={inquiryContext.contextPostId ? "panel" : "inline"}
+                        variant="compact"
                       />
                     ) : null}
                   </>
@@ -512,7 +514,7 @@ export default function MessagesInboxPanel() {
         )}
       </div>
     </div>
-    </MessagesErrorBoundary>
+    </MessagesErrorBoundary>, document.body
   );
 }
 

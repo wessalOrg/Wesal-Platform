@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConversationRealtime } from "@/hooks/useConversationRealtime";
 import { useThreadDeliverySync } from "@/hooks/useThreadDeliverySync";
+import { useAuthenticatedRequestScope } from "@/hooks/useAuthenticatedRequestScope";
 import { toAdminOwnerMessageError } from "@/lib/admin-owner-message-errors";
 import { localsStillOpen, mergeServerMessages, upsertThreadMessage } from "@/lib/thread-messages";
 import { sendAdminHallMessage } from "@/services/admin-halls";
@@ -30,6 +31,15 @@ function emptyThread(target: AdminOwnerMessageTarget, conversationId = ""): Mess
   };
 }
 
+const THREAD_LOAD_ERRORS = {
+  unauthorized: "errors.conversation.unauthorized",
+  forbidden: "errors.conversation.accessDenied",
+  not_found: "errors.conversation.missing",
+  validation: "errors.thread.load",
+  network: "errors.thread.load",
+  generic: "errors.thread.load",
+} as const;
+
 export function useAdminOwnerThread(
   target: AdminOwnerMessageTarget | null,
   sessionKey: string | null,
@@ -41,6 +51,9 @@ export function useAdminOwnerThread(
     sessionKey && (hallId || focusConversationId)
       ? `${sessionKey}:${hallId ?? ""}:${focusConversationId ?? ""}:${retryTick}`
       : null;
+  const { account, scope, isCurrent } = useAuthenticatedRequestScope(Boolean(requestKey), requestKey ?? "");
+  const currentSession = useCallback(() => isCurrent() && (sessionKey === account?.userId || sessionKey === account?.token), [isCurrent, sessionKey, account]);
+  const [seenScope, setSeenScope] = useState(scope);
   const [seenKey, setSeenKey] = useState<string | null>(null);
   const [status, setStatus] = useState<ThreadStatus>("idle");
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -50,16 +63,10 @@ export function useAdminOwnerThread(
   const [sending, setSending] = useState(false);
   const localsRef = useRef<Record<string, ThreadMessage[]>>({});
   const sendingRef = useRef<Set<string>>(new Set());
-  const hallIdRef = useRef(hallId);
-  const conversationIdRef = useRef(conversationId);
-  useEffect(() => {
-    hallIdRef.current = hallId;
-  });
-  useEffect(() => {
-    conversationIdRef.current = conversationId;
-  });
+  const controllersRef = useRef<Set<AbortController>>(new Set());
 
-  if (requestKey !== seenKey) {
+  if (requestKey !== seenKey || seenScope !== scope) {
+    setSeenScope(scope);
     setSeenKey(requestKey);
     setStatus(requestKey ? "loading" : "idle");
     setConversationId(focusConversationId);
@@ -72,24 +79,32 @@ export function useAdminOwnerThread(
   useEffect(() => {
     localsRef.current = {};
     sendingRef.current = new Set();
-  }, [sessionKey]);
+    const controllers = new Set<AbortController>();
+    controllersRef.current = controllers;
+    return () => controllers.forEach(controller => controller.abort());
+  }, [scope]);
 
   useEffect(() => {
-    if (!sessionKey || !target || requestKey === null) return;
+    if (!sessionKey || !target || requestKey === null || !currentSession()) return;
     const scoped = target;
+    const captured = scope.capture();
 
     let cancelled = false;
+    const controller = new AbortController();
     void (async () => {
       try {
         if (focusConversationId && !hallId) {
           setConversationId(focusConversationId);
-          const data = await fetchConversationThread(focusConversationId);
-          if (cancelled) return;
+          const data = await fetchConversationThread(
+            focusConversationId,
+            controller.signal,
+          );
+          if (cancelled || !captured() || !currentSession()) return;
           const merged = mergeServerMessages(
             data.messages,
-            localsRef.current[focusConversationId] ?? [],
+            localsRef.current[hallId || focusConversationId] ?? [],
           );
-          localsRef.current[focusConversationId] = localsStillOpen(merged);
+          localsRef.current[hallId || focusConversationId] = localsStillOpen(merged);
           setThread({
             ...data,
             hallId: data.hallId || scoped.hallId,
@@ -107,8 +122,8 @@ export function useAdminOwnerThread(
           return;
         }
 
-        const inbox = await fetchInboxConversations();
-        if (cancelled) return;
+        const inbox = await fetchInboxConversations(controller.signal);
+        if (cancelled || !captured() || !currentSession()) return;
         const match =
           inbox.find((item) => item.hallId.toLowerCase() === hallId.toLowerCase()) ?? null;
         if (!match) {
@@ -119,13 +134,16 @@ export function useAdminOwnerThread(
         }
 
         setConversationId(match.conversationId);
-        const data = await fetchConversationThread(match.conversationId);
-        if (cancelled) return;
+        const data = await fetchConversationThread(
+          match.conversationId,
+          controller.signal,
+        );
+        if (cancelled || !captured() || !currentSession()) return;
         const merged = mergeServerMessages(
           data.messages,
-          localsRef.current[match.conversationId] ?? [],
+          localsRef.current[hallId || match.conversationId] ?? [],
         );
-        localsRef.current[match.conversationId] = localsStillOpen(merged);
+        localsRef.current[hallId || match.conversationId] = localsStillOpen(merged);
         setThread({
           ...data,
           hallId: data.hallId || scoped.hallId,
@@ -133,199 +151,145 @@ export function useAdminOwnerThread(
           messages: merged,
         });
         setStatus(merged.length === 0 ? "empty" : "ready");
-      } catch {
-        if (cancelled) return;
+      } catch (error) {
+        if (cancelled || controller.signal.aborted || !captured() || !currentSession()) return;
         setConversationId(focusConversationId);
-        setThread(emptyThread(scoped, focusConversationId ?? ""));
-        setStatus("empty");
+        if (focusConversationId) {
+          setThread(null);
+          setErrorKey(THREAD_LOAD_ERRORS[toAdminOwnerMessageError(error).kind]);
+          setStatus("error");
+        } else {
+          // A hall without an established conversation retains its create-thread flow.
+          setThread(emptyThread(scoped));
+          setStatus("empty");
+        }
       }
     })();
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [focusConversationId, hallId, requestKey, sessionKey, target]);
+  }, [focusConversationId, hallId, requestKey, sessionKey, target, scope, currentSession]);
+
+  // Scope identity includes the continuous login and this thread's lifetime.
+  // Reopening A after A -> B starts a fresh instance and reloads authoritative data.
+  const captureContext = useCallback(() => {
+    const captured = scope.capture();
+    return () => captured() && currentSession();
+  }, [scope, currentSession]);
 
   const applyIncoming = useCallback((incoming: ThreadMessage, forConversationId: string) => {
-    if (!forConversationId) return;
-    localsRef.current[forConversationId] = upsertThreadMessage(
-      localsRef.current[forConversationId] ?? [],
-      { ...incoming, delivery: incoming.delivery ?? "sent" },
-    );
-    setThread((current) => {
-      if (!current) return current;
-      const messages = upsertThreadMessage(current.messages, {
-        ...incoming,
-        delivery: incoming.delivery ?? "sent",
-      });
-      return { ...current, conversationId: forConversationId, messages };
+    if (!currentSession() || !forConversationId ||
+      (conversationId && conversationId !== forConversationId)) return;
+    const valid = captureContext();
+    const message = { ...incoming, delivery: incoming.delivery ?? "sent" as const };
+    const localKey = hallId || forConversationId;
+    localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], message);
+    setThread(current => {
+      if (!valid() || !current || (current.conversationId && current.conversationId !== forConversationId)) return current;
+      return { ...current, conversationId: current.conversationId || forConversationId,
+        messages: upsertThreadMessage(current.messages, message) };
     });
-    setConversationId((current) => current || forConversationId);
-    setStatus((current) => (current === "error" || current === "idle" ? current : "ready"));
-  }, []);
+    setConversationId(current => valid() ? current || forConversationId : current);
+    setStatus(current => valid() && current !== "error" && current !== "idle" ? "ready" : current);
+  }, [currentSession, conversationId, captureContext, hallId]);
 
-  useConversationRealtime(conversationId, sessionKey, (payload) => {
+  useConversationRealtime(conversationId, sessionKey, payload => {
     applyIncoming(payload.message, payload.conversationId);
   });
-
+  const deliverySeedIds = useMemo(
+    () => thread?.messages.map((message) => message.id) ?? null,
+    [thread],
+  );
   useThreadDeliverySync(
     conversationId,
     sessionKey,
     status === "ready" || status === "empty",
-    (message, id) => {
-      applyIncoming(message, id);
-    },
+    applyIncoming,
+    deliverySeedIds,
   );
 
-  const send = useCallback(
-    async (raw: string, currentUserId: string | null, senderName: string) => {
-      const scopedHallId = hallIdRef.current;
-      const scopedConversationId = conversationIdRef.current;
-      if ((!scopedHallId && !scopedConversationId) || !sessionKey || !target) return false;
-      const content = raw.trim();
-      if (!content) return false;
-
-      const clientRequestId = newClientRequestId();
-      const pending: ThreadMessage = {
-        id: `local:${clientRequestId}`,
-        clientRequestId,
-        senderUserId: currentUserId ?? "",
-        senderName,
-        content,
-        sentAt: new Date().toISOString(),
-        delivery: "pending",
-      };
-      const localKey = scopedConversationId || scopedHallId || "thread";
-      localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], pending);
-      setThread((current) => {
-        if (!current) {
-          return {
-            ...emptyThread(target, scopedConversationId ?? ""),
-            messages: [pending],
-          };
-        }
-        return { ...current, messages: upsertThreadMessage(current.messages, pending) };
+  // Each attempt owns its client request ID; finally/error callbacks may only
+  // update the same still-active thread instance. No automatic resending.
+  const submit = useCallback(async (pending: ThreadMessage) => {
+    const valid = captureContext();
+    const requestId = pending.clientRequestId;
+    if (!valid() || !target || !requestId || (!hallId && !conversationId) || sendingRef.current.has(requestId)) return false;
+    const localKey = hallId || conversationId!;
+    // The generic conversation service supports cancellation; the hall send
+    // service does not. Both still require the scope guard after every await.
+    const controller = hallId ? null : new AbortController();
+    const controllers = controllersRef.current;
+    if (controller) controllers.add(controller);
+    sendingRef.current.add(requestId);
+    localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], pending);
+    setThread(current => !valid() ? current : {
+      ...(current ?? emptyThread(target, conversationId ?? "")),
+      messages: upsertThreadMessage(current?.messages ?? [], pending),
+    });
+    setSending(true);
+    setStatus("ready");
+    setErrorKey(null);
+    try {
+      if (hallId) {
+        const saved = await sendAdminHallMessage(hallId, pending.content);
+        if (!valid()) return false;
+        // An established conversation can never be replaced by a write response.
+        if (conversationId && saved.conversationId !== conversationId) throw new Error("Unexpected conversation");
+        if (saved.deliveryPending || saved.ownerBlocked) setDeliveryPending(true);
+        applyIncoming({ ...pending, id: saved.messageId, content: saved.content,
+          sentAt: saved.sentAt, delivery: "sent" }, saved.conversationId);
+      } else {
+        const saved = await sendConversationMessage(conversationId!, pending.content, requestId, controller?.signal);
+        if (!valid()) return false;
+        applyIncoming({ ...saved, clientRequestId: requestId,
+          senderUserId: saved.senderUserId || pending.senderUserId,
+          senderName: saved.senderName || pending.senderName, delivery: "sent" }, conversationId!);
+      }
+      return true;
+    } catch (error) {
+      if (!valid()) return false;
+      // A realtime echo can confirm delivery despite an HTTP timeout/failure.
+      if (localsRef.current[localKey]?.some(item => item.clientRequestId === requestId && item.delivery === "sent")) return true;
+      const failed: ThreadMessage = { ...pending, delivery: "failed" };
+      localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], failed);
+      setErrorKey(toAdminOwnerMessageError(error).message);
+      setThread(current => !valid() || !current ? current : {
+        ...current, messages: upsertThreadMessage(current.messages, failed),
       });
-      setStatus("ready");
-      setErrorKey(null);
-
-      sendingRef.current.add(clientRequestId);
-      setSending(true);
-      try {
-        if (scopedHallId) {
-          const saved = await sendAdminHallMessage(scopedHallId, content);
-          if (saved.deliveryPending || saved.ownerBlocked) {
-            setDeliveryPending(true);
-          }
-          setConversationId(saved.conversationId);
-          applyIncoming(
-            {
-              id: saved.messageId,
-              clientRequestId,
-              senderUserId: currentUserId ?? "",
-              senderName,
-              content: saved.content,
-              sentAt: saved.sentAt,
-              delivery: "sent",
-            },
-            saved.conversationId,
-          );
-          return true;
-        }
-
-        const saved = await sendConversationMessage(
-          scopedConversationId!,
-          content,
-          clientRequestId,
-        );
-        applyIncoming(
-          {
-            ...saved,
-            clientRequestId,
-            senderUserId: saved.senderUserId || currentUserId || "",
-            senderName: saved.senderName || senderName,
-            delivery: "sent",
-          },
-          scopedConversationId!,
-        );
-        return true;
-      } catch (err) {
-        const mapped = toAdminOwnerMessageError(err);
-        setErrorKey(mapped.message);
-        const failed: ThreadMessage = { ...pending, delivery: "failed" };
-        localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], failed);
-        setThread((current) => {
-          if (!current) return current;
-          return { ...current, messages: upsertThreadMessage(current.messages, failed) };
-        });
-        return false;
-      } finally {
-        sendingRef.current.delete(clientRequestId);
+      return false;
+    } finally {
+      if (controller) controllers.delete(controller);
+      if (valid()) {
+        sendingRef.current.delete(requestId);
         setSending(sendingRef.current.size > 0);
       }
-    },
-    [applyIncoming, sessionKey, target],
-  );
+    }
+  }, [captureContext, target, hallId, conversationId, applyIncoming]);
 
-  const retrySend = useCallback(
-    async (messageId: string, currentUserId: string | null, senderName: string) => {
-      if (!hallId || !sessionKey || !target) return;
-      const pool = [
-        ...(thread?.messages ?? []),
-        ...(conversationId ? localsRef.current[conversationId] ?? [] : []),
-        ...((localsRef.current[hallId] ?? []) as ThreadMessage[]),
-      ];
-      const current = pool.find(
-        (item) => item.id === messageId || item.clientRequestId === messageId,
-      );
-      if (!current?.clientRequestId || current.delivery !== "failed") return;
-      if (sendingRef.current.has(current.clientRequestId)) return;
+  const send = useCallback((raw: string, currentUserId: string | null, senderName: string) => {
+    const content = raw.trim();
+    if (!content || !sessionKey) return Promise.resolve(false);
+    const clientRequestId = newClientRequestId();
+    return submit({ id: 'local:' + clientRequestId, clientRequestId,
+      senderUserId: currentUserId ?? "", senderName, content,
+      sentAt: new Date().toISOString(), delivery: "pending" });
+  }, [sessionKey, submit]);
 
-      sendingRef.current.add(current.clientRequestId);
-      setSending(true);
-      const pending: ThreadMessage = { ...current, delivery: "pending" };
-      const localKey = conversationId || hallId;
-      localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], pending);
-      setThread((live) => {
-        if (!live) return live;
-        return { ...live, messages: upsertThreadMessage(live.messages, pending) };
-      });
-      setErrorKey(null);
-
-      try {
-        const saved = await sendAdminHallMessage(hallId, current.content);
-        if (saved.deliveryPending || saved.ownerBlocked) {
-          setDeliveryPending(true);
-        }
-        setConversationId(saved.conversationId);
-        applyIncoming(
-          {
-            id: saved.messageId,
-            clientRequestId: current.clientRequestId,
-            senderUserId: currentUserId ?? current.senderUserId,
-            senderName: senderName || current.senderName,
-            content: saved.content,
-            sentAt: saved.sentAt,
-            delivery: "sent",
-          },
-          saved.conversationId,
-        );
-      } catch (err) {
-        const mapped = toAdminOwnerMessageError(err);
-        setErrorKey(mapped.message);
-        const failed: ThreadMessage = { ...pending, delivery: "failed" };
-        localsRef.current[localKey] = upsertThreadMessage(localsRef.current[localKey] ?? [], failed);
-        setThread((live) => {
-          if (!live) return live;
-          return { ...live, messages: upsertThreadMessage(live.messages, failed) };
-        });
-      } finally {
-        sendingRef.current.delete(current.clientRequestId);
-        setSending(sendingRef.current.size > 0);
-      }
-    },
-    [applyIncoming, conversationId, hallId, sessionKey, target, thread],
-  );
+  const retrySend = useCallback((messageId: string, currentUserId: string | null, senderName: string) => {
+    if (!currentSession()) return Promise.resolve(false);
+    const message = thread?.messages.find(item => item.id === messageId || item.clientRequestId === messageId);
+    if (!message?.clientRequestId || message.delivery !== "failed") return Promise.resolve(false);
+    // A queued click may still hold the callback from a failed render after
+    // another attempt has already succeeded. Consult the live operation state.
+    const live = localsRef.current[hallId || conversationId || ""]?.find(
+      item => item.clientRequestId === message.clientRequestId,
+    );
+    if (live?.delivery !== "failed") return Promise.resolve(false);
+    return submit({ ...message, senderUserId: currentUserId ?? message.senderUserId,
+      senderName: senderName || message.senderName, delivery: "pending" });
+  }, [currentSession, thread, submit, hallId, conversationId]);
 
   return {
     status,
@@ -337,5 +301,6 @@ export function useAdminOwnerThread(
     retry: () => setRetryTick((n) => n + 1),
     send,
     retrySend,
+    captureContext,
   };
 }

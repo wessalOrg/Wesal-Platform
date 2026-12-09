@@ -1,0 +1,86 @@
+/* Admin Mabrouk studio + knowledge library — route-scoped (imported by studio frame / library page). */
+
+.mabrouk-library-filter {
+  text-align: center;
+  text-align-last: center;
+}
+
+@media (min-width: 768px) {
+  .mabrouk-library-filter {
+    text-align: start;
+    text-align-last: start;
+  }
+}
+
+.mabrouk-studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--wesal-border);
+  background: var(--wesal-white);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--wesal-maroon) 42%, var(--wesal-white)) transparent;
+}
+
+.mabrouk-studio-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  padding: 0.45rem 0.35rem;
+  text-align: center;
+  width: 100%;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--wesal-muted);
+  white-space: normal;
+  overflow-wrap: break-word;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.mabrouk-studio-tab:hover {
+  background: var(--wesal-pink-soft);
+  color: var(--wesal-maroon-dark);
+}
+
+.mabrouk-studio-tab--active,
+.mabrouk-studio-tab--active:hover {
+  background: var(--wesal-maroon);
+  color: #fff;
+}
+
+@media (min-width: 1024px) {
+  .mabrouk-studio-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .mabrouk-studio-tab {
+    font-size: 0.875rem;
+    padding: 0.5rem 0.7rem;
+  }
+}
+
+/* Compact density when framed under admin management shell */
+@media (max-width: 1023.98px) {
+  [data-testid="admin-management"] .mabrouk-studio-tabs {
+    padding: 0.18rem;
+    border-radius: 0.75rem;
+  }
+
+  [data-testid="admin-management"] .mabrouk-studio-tab {
+    min-height: 2.1rem;
+    padding: 0.28rem 0.22rem;
+    font-size: 0.74rem;
+  }
+}

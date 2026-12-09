@@ -9,7 +9,7 @@ import { subscriptionCardToneClass } from "@/lib/owner-subscription-ui";
 import type { HallSubscription, HallSubscriptionLoadStatus } from "@/types/hall-subscription";
 import "@/components/halls/subscription/subscription-status.css";
 
-export type SubscriptionStatusCardProps = {
+type SubscriptionStatusCardProps = {
   hallId: string;
   hallName?: string;
   loadStatus: HallSubscriptionLoadStatus;

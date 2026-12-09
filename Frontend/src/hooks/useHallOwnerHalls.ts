@@ -81,7 +81,7 @@ function getSnapshot(): HallOwnerHallsSnapshot {
   return snapshot;
 }
 
-export function applyOwnedHallPaymentStatus(
+function applyOwnedHallPaymentStatus(
   hallId: string,
   paymentStatus: PaymentStatus,
 ): void {
@@ -94,7 +94,7 @@ export function applyOwnedHallPaymentStatus(
   });
 }
 
-export function applyOwnedHallSystemLocked(hallId: string): void {
+function applyOwnedHallSystemLocked(hallId: string): void {
   const id = hallId.trim();
   if (!id) return;
   setSnapshot({
@@ -104,7 +104,7 @@ export function applyOwnedHallSystemLocked(hallId: string): void {
   });
 }
 
-export function applyOwnedHallAdminLocked(hallId: string): void {
+function applyOwnedHallAdminLocked(hallId: string): void {
   const id = hallId.trim();
   if (!id) return;
   setSnapshot({

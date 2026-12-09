@@ -7,7 +7,7 @@ import { useUserIdentity } from "@/hooks/useUserIdentity";
 import { useUserProfile, type UseUserProfile } from "@/hooks/useUserProfile";
 import { memberSinceYear, profileDisplayName } from "@/lib/profile-mapper";
 
-export type SeekerProfileDisplay = {
+type SeekerProfileDisplay = {
   id: string | null;
   fullName: string;
   email: string;

@@ -9,7 +9,7 @@ import { localizeHallName } from "@/lib/localize-hall-display";
 import { expiryDaysRemainingMessageKey } from "@/lib/owner-subscription-ui";
 import "@/components/halls/subscription/subscription-status.css";
 
-export type SubscriptionExpiryWarningBannerProps = {
+type SubscriptionExpiryWarningBannerProps = {
   hallId: string;
   hallName: string;
   cycleEnd: string;

@@ -13,19 +13,19 @@ export const COORDINATOR_LIMITS = {
   maxPhoneNumberLength: 30,
 } as const;
 
-export type CoordinatorSetupSharedValues = {
+type CoordinatorSetupSharedValues = {
   phoneNumber: string;
   identityDocument: File | null;
 };
 
-export type CoordinatorShopValues = CoordinatorSetupSharedValues & {
+type CoordinatorShopValues = CoordinatorSetupSharedValues & {
   businessType: "Shop";
   shopName: string;
   shopLocation: string;
   shopPhoto: File | null;
 };
 
-export type CoordinatorFreelanceValues = CoordinatorSetupSharedValues & {
+type CoordinatorFreelanceValues = CoordinatorSetupSharedValues & {
   businessType: "Freelance";
   onlineStoreName: string;
   workPhotos: [File | null, File | null];
@@ -33,7 +33,7 @@ export type CoordinatorFreelanceValues = CoordinatorSetupSharedValues & {
 
 export type CoordinatorSetupValues = CoordinatorShopValues | CoordinatorFreelanceValues;
 
-export type CoordinatorSetupFieldKey =
+type CoordinatorSetupFieldKey =
   | "businessType"
   | "shopName"
   | "shopLocation"

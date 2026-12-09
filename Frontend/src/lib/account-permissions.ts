@@ -6,7 +6,7 @@ import {
 import type { ProfessionalAccountPhase } from "@/types/account-approval";
 import type { WesalRole } from "@/types/session";
 
-export type AccountPermission =
+type AccountPermission =
   | "BrowsePublicContent"
   | "BookHall"
   | "MessageAdmin"

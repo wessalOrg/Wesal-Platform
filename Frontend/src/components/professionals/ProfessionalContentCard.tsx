@@ -11,6 +11,7 @@ import {
 } from "@/lib/offer-validation";
 import AuthenticatedApiImage from "@/components/ui/AuthenticatedApiImage";
 import OfferDateRange from "@/components/offers/OfferDateRange";
+import OfferManageIcon from "@/components/offers/OfferManageIcon";
 import ProfessionalOfferDetails from "@/components/offers/ProfessionalOfferDetails";
 import type { ProfessionalProfileContentItem } from "@/types/professional-profile";
 
@@ -184,21 +185,32 @@ export default function ProfessionalContentCard({
             {formatWhen(item.createdAt, locale)}
           </p>
         ) : null}
-        {kind === "post" ? <Link href={`/posts/${encodeURIComponent(item.id)}`}
-          className="btn-outline !min-h-9 mt-1 inline-flex w-full items-center justify-center px-3 text-sm"
-          data-testid="professional-post-open">{t("dashboard.posts.view")}</Link>
-          : <ProfessionalOfferDetails offerId={item.id} disabled={editDisabled} />}
-        {canEdit && kind === "post" && onEdit ? (
-          <button
-            type="button"
-            className="btn-outline !min-h-9 mt-1 w-full px-3 text-sm"
-            data-testid="professional-post-edit"
-            disabled={editDisabled}
-            onClick={() => onEdit(item)}
-          >
-            {t("professionals.posts.editAction")}
-          </button>
-        ) : null}
+        {kind === "post" ? (
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Link
+              href={`/posts/${encodeURIComponent(item.id)}`}
+              className="btn-outline h-9 !min-h-9 w-9 shrink-0 !p-0 [&_svg]:h-4 [&_svg]:w-4"
+              aria-label={t("dashboard.posts.view")}
+              title={t("dashboard.posts.view")}
+              data-testid="professional-post-open"
+            >
+              <OfferManageIcon name="view" />
+            </Link>
+            {canEdit && onEdit ? (
+              <button
+                type="button"
+                className="btn-outline h-9 !min-h-9 w-9 shrink-0 !p-0 [&_svg]:h-4 [&_svg]:w-4"
+                aria-label={t("professionals.posts.editAction")}
+                title={t("professionals.posts.editAction")}
+                data-testid="professional-post-edit"
+                disabled={editDisabled}
+                onClick={() => onEdit(item)}
+              >
+                <OfferManageIcon name="edit" />
+              </button>
+            ) : null}
+          </div>
+        ) : <ProfessionalOfferDetails offerId={item.id} disabled={editDisabled} managementPreview={canEdit || showLifecycle} />}
         {stoppable && !confirmStop ? (
           <button
             type="button"

@@ -47,11 +47,11 @@ export class ProfileError extends ApiError {
   }
 }
 
-export function normalizeProfileFieldKey(key: string): ProfileField | null {
+function normalizeProfileFieldKey(key: string): ProfileField | null {
   return FIELD_ALIASES[key.toLowerCase().replace(/[\s_-]/g, "")] ?? null;
 }
 
-export function localizeProfileMessage(message: string): string {
+function localizeProfileMessage(message: string): string {
   const trimmed = message.trim();
   if (!trimmed) return trimmed;
   if (trimmed.startsWith("errors.") || trimmed.startsWith("profile.")) return trimmed;
@@ -77,7 +77,7 @@ export function fieldErrorsFromUnknown(data: unknown): ProfileFieldErrors {
   return fields;
 }
 
-export function conflictCodeFromUnknown(err: ApiError): ProfileConflictCode {
+function conflictCodeFromUnknown(err: ApiError): ProfileConflictCode {
   const details = err.details;
   const blob = [
     err.message,

@@ -1,3 +1,4 @@
+import { notificationOccurrenceTime } from "@/lib/notification-timestamp";
 import { t } from "@/i18n";
 import { resolveNotificationActionUrl } from "@/lib/platform-notification-routes";
 import { platformNotificationDedupeKey } from "@/lib/platform-notification-mapper";
@@ -26,6 +27,10 @@ export const PLATFORM_NOTIFICATIONS_CHANGED = "wesal-platform-notifications-chan
 export const PLATFORM_NOTIFICATION_TOAST = "wesal-platform-notification-toast";
 
 export type PushPlatformNotificationInput = {
+  /** Existing notification identity, only when the caller actually knows it.
+   * NotificationReceived has no ID: never synthesize a server identity for it.
+   */
+  id?: PlatformNotification["id"];
   type: PlatformNotificationType;
   audience: NotificationAudience;
   titleKey?: string;
@@ -40,6 +45,7 @@ export type PushPlatformNotificationInput = {
   metadata?: PlatformNotificationMetadata;
   tone?: PlatformNotificationTone;
   toast?: boolean;
+  occurredAt?: string;
 };
 
 function canUseStorage() {
@@ -200,10 +206,10 @@ export function isServerNotificationId(id: string): boolean {
 /**
  * Reconciles the durable server inbox with what is already in the local feed.
  *
- * The server is authoritative for the events it persists (booking/hall/subscription
- * notices), so its rows win. Client-only entries — the welcome notice, and anything the
- * client derives from its own realtime feeds and the server does not persist — have no
- * server counterpart and are kept, so switching devices does not silently lose them.
+ * Server rows win for the same notification ID. Local entries without a known
+ * matching ID are retained: sharing a hall, booking or conversation is not proof
+ * that two notifications describe the same event. An ID-less realtime delivery
+ * cannot be reliably correlated with a later REST row by this frontend contract.
  */
 export function replacePlatformNotifications(
   serverItems: PlatformNotification[],
@@ -217,25 +223,11 @@ export function replacePlatformNotifications(
       item.id.startsWith("notify-") &&
       !serverKeys.has(platformNotificationDedupeKey(item)),
   );
-  const merged = [...serverItems, ...keepLocal].sort(
+  const merged = [...new Map([...serverItems, ...keepLocal].map(item => [item.id, item])).values()].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
   );
   writeAll(merged, account);
   notifyChanged();
-}
-
-function isRecentDuplicate(
-  items: PlatformNotification[],
-  next: Pick<PlatformNotification, "type" | "audience" | "metadata">,
-): boolean {
-  const hallId = next.metadata.hall_id ?? "";
-  const bookingId = next.metadata.booking_id ?? "";
-  return items.some((item) => {
-    if (item.type !== next.type || item.audience !== next.audience) return false;
-    if ((item.metadata.hall_id ?? "") !== hallId) return false;
-    if ((item.metadata.booking_id ?? "") !== bookingId) return false;
-    return Date.now() - Date.parse(item.created_at) < 8000;
-  });
 }
 
 export function pushPlatformNotification(
@@ -245,9 +237,8 @@ export function pushPlatformNotification(
   if (!isCurrentNotificationAccount(account)) return null;
   const current = readRaw(account);
   const metadata = input.metadata ?? {};
-  if (isRecentDuplicate(current, { type: input.type, audience: input.audience, metadata })) {
-    return null;
-  }
+  const id = input.id?.trim();
+  if (id && current.some(item => item.id === id)) return null;
 
   const params = input.params ?? {};
   const title = input.titleKey ? t(input.titleKey, params) : (input.title ?? "");
@@ -256,7 +247,7 @@ export function pushPlatformNotification(
     ? t(input.actionLabelKey, params)
     : input.actionLabel;
   const item: PlatformNotification = {
-    id: `notify-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: id || `notify-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type: input.type,
     audience: input.audience,
     title,
@@ -271,7 +262,7 @@ export function pushPlatformNotification(
     action_label,
     metadata,
     is_read: false,
-    created_at: new Date().toISOString(),
+    created_at: notificationOccurrenceTime(input.occurredAt) ?? new Date().toISOString(),
     tone: input.tone ?? defaultTone(input.type),
     titleKey: input.titleKey ?? "",
     bodyKey: input.bodyKey ?? "",
@@ -293,10 +284,14 @@ export function pushPlatformNotification(
   return hydratePlatformNotification(item);
 }
 
-export function markPlatformNotificationRead(id: string, account = readNotificationAccount()): void {
-  const next = readRaw(account).map((item) => (item.id === id ? { ...item, is_read: true } : item));
+export function markPlatformNotificationIdsRead(ids: ReadonlySet<string>, account = readNotificationAccount()): void {
+  const next = readRaw(account).map(item => ids.has(item.id) ? { ...item, is_read: true } : item);
   writeAll(next, account);
   notifyChanged();
+}
+
+export function markPlatformNotificationRead(id: string, account = readNotificationAccount()): void {
+  markPlatformNotificationIdsRead(new Set([id]), account);
 }
 
 export function markPlatformNotificationsRead(audience?: NotificationAudience, account = readNotificationAccount()): void {
@@ -332,7 +327,7 @@ function markSeenId(storageKey: string, userId: string): void {
   }
 }
 
-export function hasSeenWelcome(userId: string): boolean {
+function hasSeenWelcome(userId: string): boolean {
   return hasSeenId(WELCOME_SEEN_KEY, userId);
 }
 
@@ -350,7 +345,7 @@ export function notifySeekerWelcome(userId?: string | null): void {
   });
 }
 
-export function markWelcomeSeen(userId: string): void {
+function markWelcomeSeen(userId: string): void {
   markSeenId(WELCOME_SEEN_KEY, userId);
 }
 

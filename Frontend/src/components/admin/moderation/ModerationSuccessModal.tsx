@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { useT } from "@/i18n";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
-export type ModerationSuccessVariant = "postDeleted" | "userRestricted";
+type ModerationSuccessVariant = "postDeleted" | "userRestricted";
 
 type ModerationSuccessModalProps = {
   open: boolean;

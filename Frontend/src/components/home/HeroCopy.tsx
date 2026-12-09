@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import LangDir from "@/components/layout/LangDir";
 import { useUiLang } from "@/components/layout/LanguageProvider";
@@ -9,8 +10,27 @@ import type { HomepageIntro } from "@/types/homepage";
 
 type HeroCopyProps = {
   titleId?: string;
+  /**
+   * Desktop and mobile each mount a copy of the hero text.
+   * Only the viewport-active variant may expose the document H1.
+   */
+  layout: "desktop" | "mobile";
   intro: HomepageIntro;
 };
+
+function useIsMdUp() {
+  const [isMdUp, setIsMdUp] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setIsMdUp(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  return isMdUp;
+}
 
 function CompassIcon() {
   return (
@@ -27,21 +47,28 @@ function CompassIcon() {
 }
 
 /** Hero copy: brand, heading, short description and the two calls to action. */
-export default function HeroCopy({ titleId, intro }: HeroCopyProps) {
+export default function HeroCopy({ titleId, layout, intro }: HeroCopyProps) {
   const t = useT();
   const lang = useUiLang();
+  const isMdUp = useIsMdUp();
+  const asHeading = layout === "desktop" ? isMdUp : !isMdUp;
   const arrow = lang === "ar" ? "←" : "→";
+  const titleClassName =
+    "hero-copy-title text-[1.2rem] font-extrabold leading-[1.7] text-[var(--wesal-gold)] sm:text-[1.4rem] md:-mx-8 md:text-[0.95rem] lg:text-[1.1rem] xl:text-[1.35rem]";
 
   return (
     <LangDir className="hero-copy-enter mx-auto w-full max-w-[24.5rem] text-center">
       <p className="sr-only">{intro.platformName}</p>
 
-      <h1
-        id={titleId}
-        className="hero-copy-title text-[1.2rem] font-extrabold leading-[1.7] text-[var(--wesal-gold)] sm:text-[1.4rem] md:-mx-8 md:text-[0.95rem] lg:text-[1.1rem] xl:text-[1.35rem]"
-      >
-        <span className="hero-copy-line block md:whitespace-nowrap">{t("home.hero.heading")}</span>
-      </h1>
+      {asHeading ? (
+        <h1 id={titleId} className={titleClassName}>
+          <span className="hero-copy-line block md:whitespace-nowrap">{t("home.hero.heading")}</span>
+        </h1>
+      ) : (
+        <p className={titleClassName} aria-hidden="true">
+          <span className="hero-copy-line block md:whitespace-nowrap">{t("home.hero.heading")}</span>
+        </p>
+      )}
 
       <div className="hero-copy-tagline mt-5 flex items-center gap-3">
         <span className="hero-copy-rule h-px flex-1 bg-[var(--wesal-maroon)]/70" />

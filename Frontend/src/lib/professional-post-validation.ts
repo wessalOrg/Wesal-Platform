@@ -4,14 +4,14 @@ export const PROFESSIONAL_POST_IMAGES_MAX = 10;
 export const PROFESSIONAL_POST_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const PROFESSIONAL_POST_IMAGE_ACCEPT =
   "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
-export const PROFESSIONAL_POST_MAX_MONEY = 9_999_999_999.99;
+const PROFESSIONAL_POST_MAX_MONEY = 9_999_999_999.99;
 
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
-export type ProfessionalPostContentIssue = "tooLong";
-export type ProfessionalPostPriceIssue = "invalid" | "negative" | "tooLarge" | "decimals";
-export type ProfessionalPostImagesIssue =
+type ProfessionalPostContentIssue = "tooLong";
+type ProfessionalPostPriceIssue = "invalid" | "negative" | "tooLarge" | "decimals";
+type ProfessionalPostImagesIssue =
   | "required"
   | "tooMany"
   | "emptyFile"

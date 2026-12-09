@@ -56,6 +56,8 @@ async function mount(page: Page, options: { total?: number; lang?: string; role?
   await page.evaluate(opts => Object.assign(window, { seedTotal: opts.total ?? 85, seedLang: opts.lang ?? "en", seedRole: opts.role ?? "RegisteredUser", deferred: opts.deferred ?? false }), options);
   if (options.styled) { expect(styles).toContain("container-wesal"); await page.addStyleTag({ content: styles }); }
   await page.addScriptTag({ content: bundle });
+  // Script installation does not flush React effects or register the deferred API call.
+  await expect.poll(() => page.evaluate("requests.some(call => call.path === '/notifications' && call.params?.page === 1)")).toBe(true);
 }
 const feed = (page: Page) => page.getByTestId("platform-notifications-feed");
 const more = (page: Page) => page.getByTestId("notifications-load-more");
@@ -187,7 +189,7 @@ test("a pre-write unread-count response cannot undo mark-all", async ({ page }) 
 
 test("a page of unsupported notification kinds cannot hide older supported notifications", async ({ page }) => {
   await mount(page, { deferred: true });
-  await page.evaluate("rows.slice(0,40).forEach(x=>x.type='UnsupportedExistingKind');requests[0].reject();window.deferred=false");
+  await page.evaluate("rows.slice(0,40).forEach(x=>x.type='UnsupportedExistingKind');requests.find(call=>call.path==='/notifications'&&call.params?.page===1).reject();window.deferred=false");
   await page.getByTestId("notifications-retry").click();
   await expect(more(page)).toBeVisible();
   await more(page).click();
@@ -197,7 +199,7 @@ test("a page of unsupported notification kinds cannot hide older supported notif
 
 test("missing pagination metadata produces a retryable error without an invented total", async ({ page }) => {
   await mount(page, { deferred: true });
-  await page.evaluate("requests[0].reject();window.missingMetadata=true;window.deferred=false");
+  await page.evaluate("requests.find(call=>call.path==='/notifications'&&call.params?.page===1).reject();window.missingMetadata=true;window.deferred=false");
   await page.getByTestId("notifications-retry").click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByTestId("notifications-total")).toHaveCount(0);

@@ -8,7 +8,7 @@ import type { WesalRole } from "@/types/session";
  */
 export const ADD_HALL_REGISTER_HREF = "/register?type=owner";
 
-export type AddHallCtaAuthInput = {
+type AddHallCtaAuthInput = {
   authStatus: "loading" | "ready";
   isAuthenticated: boolean;
   role: WesalRole | null | undefined;

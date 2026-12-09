@@ -13,7 +13,7 @@ import type { AiPinnedHall } from "@/types/ai-assistant";
 import type { AiChatMessage, AiChatSendState, AiChatSurface } from "@/types/ai-chat";
 
 /** What is attached to each turn. Read when the user SENDS, so it is never stale. */
-export type AiTurnContextSnapshot = {
+type AiTurnContextSnapshot = {
   page: AssistantPageContext | null;
   pinned: AiPinnedHall | null;
 };

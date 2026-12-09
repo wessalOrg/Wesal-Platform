@@ -1,6 +1,6 @@
-export const HALL_DELETED_EVENT = "wesal-hall-deleted";
+const HALL_DELETED_EVENT = "wesal-hall-deleted";
 
-export type HallDeletedDetail = {
+type HallDeletedDetail = {
   hallId: string;
 };
 

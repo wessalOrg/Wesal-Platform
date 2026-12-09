@@ -18,29 +18,36 @@ export function useAdminRejectedHalls() {
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
-  const load = useCallback(async (requestedPage: number) => {
+  const load = useCallback(async (requestedPage: number, isCurrent: () => boolean) => {
     setLoading(true);
     setErrorKey(null);
     try {
       const next = await fetchAdminRejectedHalls(requestedPage);
+      if (!isCurrent()) return;
       if (next.items.length === 0 && requestedPage > 1 && next.totalPages > 0 && requestedPage > next.totalPages) {
         setPage(next.totalPages);
         return;
       }
       setResult(next);
     } catch {
+      if (!isCurrent()) return;
       setResult(EMPTY_PAGE);
       setErrorKey("admin.halls.rejected.errors.loadFailed");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    let active = true;
+    const isCurrent = () => active;
     const timer = window.setTimeout(() => {
-      void load(page);
+      void load(page, isCurrent);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [load, page]);
 
   return {
@@ -49,7 +56,9 @@ export function useAdminRejectedHalls() {
     totalPages: result.totalPages,
     loading,
     errorKey,
-    reload: () => load(page),
+    reload: () => {
+      void load(page, () => true);
+    },
     goToPage: setPage,
   };
 }

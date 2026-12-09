@@ -24,7 +24,7 @@ const MAX_TEXT_LENGTH = 4000;
 const MAX_STORED_USER_TEXT_LENGTH = 600;
 const MAX_HALLS_PER_MESSAGE = 8;
 
-export type AiChatSnapshot = {
+type AiChatSnapshot = {
   v: typeof AI_CHAT_SCHEMA_VERSION;
   savedAt: number;
   lang: string;
