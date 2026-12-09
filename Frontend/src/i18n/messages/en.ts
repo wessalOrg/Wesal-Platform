@@ -795,6 +795,7 @@ const en: MessageCatalog = {
   "pro.dash.lockedTitle": "What you can’t do yet",
   "pro.dash.quickTitle": "Quick actions",
   "pro.dash.statsTitle": "Quick stats",
+  "pro.dash.statsSubtitle": "An overview of your account engagement",
   "pro.dash.badge.on": "Available",
   "pro.dash.badge.off": "Unavailable",
   "pro.dash.feature.browse.title": "Browse the site",

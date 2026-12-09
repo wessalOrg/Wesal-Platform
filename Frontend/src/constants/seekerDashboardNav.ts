@@ -39,7 +39,6 @@ export const SEEKER_MESSAGES_PATH = `${REGULAR_PROFILE_PATH}/messages`;
 export const SEEKER_OFFERS_PATH = `${REGULAR_PROFILE_PATH}/offers`;
 export const PROFESSIONAL_POSTS_PATH = `${REGULAR_PROFILE_PATH}/posts`;
 const PROFESSIONAL_PORTFOLIO_PATH = `${REGULAR_PROFILE_PATH}/professional-profile`;
-const SEEKER_STATISTICS_PATH = `${REGULAR_PROFILE_PATH}/statistics`;
 
 /** Existing dashboard destination for the authenticated role, with a specific thread. */
 export function conversationMessagesPath(
@@ -102,13 +101,6 @@ export const SEEKER_DASHBOARD_NAV = [
     id: "offers",
     href: SEEKER_OFFERS_PATH,
     labelKey: "seeker.nav.offers",
-    match: "prefix" as const,
-    professionalOnly: true as const,
-  },
-  {
-    id: "statistics",
-    href: SEEKER_STATISTICS_PATH,
-    labelKey: "seeker.nav.statistics",
     match: "prefix" as const,
     professionalOnly: true as const,
   },

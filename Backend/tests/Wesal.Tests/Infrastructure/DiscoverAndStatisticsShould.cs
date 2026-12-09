@@ -75,6 +75,36 @@ public sealed class DiscoverAndStatisticsShould
     }
 
     [Fact]
+    public async Task DiscoverFeedProjectsFirstPostAndOfferImageUrls()
+    {
+        await using var test = await Harness.CreateAsync();
+        var owner = test.AddProfessional(ApplicationRoles.EventCoordinator, "owner", "Market");
+        var post = test.AddPost(owner, "Decor post");
+        var laterImage = Guid.NewGuid();
+        var firstImage = Guid.NewGuid();
+        test.Db.PostImages.AddRange(
+            new PostImage { Id = laterImage, PostId = post.Id, Order = 2, StorageKey = "post/later", ContentType = "image/jpeg" },
+            new PostImage { Id = firstImage, PostId = post.Id, Order = 1, StorageKey = "post/first", ContentType = "image/jpeg" });
+
+        var offer = test.AddOffer(owner, Now.AddHours(-1), Now.AddHours(2), content: "Decor offer");
+        var offerImage = Guid.NewGuid();
+        test.Db.ProfessionalOfferImages.Add(new ProfessionalOfferImage
+        {
+            Id = offerImage, OfferId = offer.Id, Order = 0, StorageKey = "offer/cover", ContentType = "image/jpeg"
+        });
+        await test.Db.SaveChangesAsync();
+
+        var all = await test.Discover().GetFeedAsync("All", 1, 20);
+        var offers = await test.Discover().GetFeedAsync("Offers", 1, 20);
+
+        var postCard = Assert.Single(all.Items, item => item.ContentType == "Post" && item.Id == post.Id);
+        Assert.Equal($"/api/v1/posts/{post.Id}/images/{firstImage}", postCard.ImageUrl);
+
+        var offerCard = Assert.Single(offers.Items, item => item.ContentType == "ProfessionalOffer" && item.Id == offer.Id);
+        Assert.Equal($"/api/v1/offers/{offer.Id}/images/{offerImage}", offerCard.ImageUrl);
+    }
+
+    [Fact]
     public async Task SearchUsesOnlyPublicCategoryNamesAndHallArea()
     {
         await using var test = await Harness.CreateAsync();
@@ -289,13 +319,17 @@ public sealed class DiscoverAndStatisticsShould
             return post;
         }
 
-        public void AddOffer(ApplicationUser owner, DateTimeOffset startsAt, DateTimeOffset endsAt, bool stopped = false, string? content = null)
-            => Db.ProfessionalOffers.Add(new ProfessionalOffer
+        public ProfessionalOffer AddOffer(ApplicationUser owner, DateTimeOffset startsAt, DateTimeOffset endsAt, bool stopped = false, string? content = null)
+        {
+            var offer = new ProfessionalOffer
             {
                 Id = Guid.NewGuid(), OwnerUserId = owner.Id, Content = content,
                 OldPrice = 100, OfferPrice = 80, StartsAt = startsAt, EndsAt = endsAt,
                 StoppedAt = stopped ? Now : null, CreatedAt = startsAt
-            });
+            };
+            Db.ProfessionalOffers.Add(offer);
+            return offer;
+        }
 
         public IDiscoverService Discover() => new DiscoverService(Db, new FixedClock(Now));
 

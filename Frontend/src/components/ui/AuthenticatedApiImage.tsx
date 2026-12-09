@@ -20,9 +20,10 @@ type AuthenticatedApiImageProps = {
 };
 
 /**
- * Renders API-gated media (`/api/v1/offers|posts/.../images/...`) via an
- * authenticated blob fetch. Public `/uploads` (and similar) URLs stay as
- * normal `<img src>`.
+ * Renders media URLs for Wesal cards.
+ * Public offer/post image routes and `/uploads` use a normal `<img src>`
+ * (browser parallel fetch + cache). Only paths marked as auth-gated still go
+ * through the axios blob helper.
  */
 export default function AuthenticatedApiImage({
   src,

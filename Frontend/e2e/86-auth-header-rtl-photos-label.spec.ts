@@ -176,7 +176,7 @@ async function mountHtml(page: Page, script: string, dir = "rtl") {
   await page.addScriptTag({ content: script });
 }
 
-test("auth minimal header computes RTL start/end positions and rotates the back arrow", async ({
+test("auth minimal header computes RTL start/end positions with a right-facing back arrow", async ({
   page,
 }) => {
   await mountHtml(page, authBundle, "rtl");
@@ -208,11 +208,11 @@ test("auth minimal header computes RTL start/end positions and rotates the back 
   expect(metrics!.brandClass).not.toContain("right-4");
   expect(metrics!.backClass).toContain("start-4");
   expect(metrics!.backClass).not.toContain("left-4");
-  expect(metrics!.arrowClass).toContain("rtl:rotate-180");
+  expect(metrics!.arrowClass).not.toContain("rtl:rotate-180");
   // In RTL, inline-start (back home) is on the right; inline-end (brand) on the left.
   expect(metrics!.backLeft).toBeGreaterThan(metrics!.brandLeft);
-  expect(metrics!.transform).not.toBe("none");
-  expect(metrics!.transform).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
+  // Keep the chevron pointing right in RTL (no mirroring).
+  expect(metrics!.transform === "none" || metrics!.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);
 });
 
 test("hall edit photos label names the file input and keeps unique ids", async ({ page }) => {

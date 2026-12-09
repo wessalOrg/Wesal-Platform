@@ -41,16 +41,21 @@ export default function CommunityContentCard({ item }: { item: DiscoverItem }) {
       <strong>{name}</strong><small>{role}{isPost ? <> · {formatRelativeTime(item.createdAt)}</> : null}</small>
     </span>
   </>;
+  const emptyCover = <span className="community-cover-empty"><CommunityIcon name={isPost ? "image" : "tag"} />{t(isPost ? "professionals.content.noPostImage" : "offers.card.noImage")}</span>;
   const cover = <><AuthenticatedApiImage src={item.imageUrl} alt="" showErrorFallback
-    className="community-cover-image" fallback={<span className="community-cover-empty"><CommunityIcon name={isPost ? "image" : "tag"} />{t(isPost ? "professionals.content.noPostImage" : "offers.card.noImage")}</span>} />
+    className="community-cover-image" fallback={emptyCover} loadingFallback={<span className="community-cover-empty" aria-hidden="true" />} />
     {!isPost ? <span className="community-special">{t("offers.card.badge")} <CommunityIcon name="tag" /></span> : null}</>;
+
+  const publisherBlock = profileHref
+    ? <Link href={profileHref} className="community-publisher">{identity}</Link>
+    : <div className="community-publisher">{identity}</div>;
 
   return <article className={`community-card ${isPost ? "community-post" : "community-offer"}`}
     data-testid={`community-${isPost ? "post" : "offer"}-${item.id}`}>
-    {isPost ? <header className="community-post-header">
-      {profileHref ? <Link href={profileHref} className="community-publisher">{identity}</Link> : <div className="community-publisher">{identity}</div>}
-      <PostActionsMenu postId={item.id} profileHref={profileHref} />
-    </header> : null}
+    <header className="community-post-header">
+      {publisherBlock}
+      {isPost ? <PostActionsMenu postId={item.id} profileHref={profileHref} /> : null}
+    </header>
     <div className="community-cover">
       {isPost ? <Link href={postHref} className="community-cover-link" aria-label={title}>{cover}</Link>
         : isHall ? <Link href={profileHref ?? "/discover?filter=Offers"} className="community-cover-link" aria-label={title}>{cover}</Link>
@@ -66,7 +71,6 @@ export default function CommunityContentCard({ item }: { item: DiscoverItem }) {
       <Link href={postHref} className="community-caption"><p>{item.content?.trim() || t("professionals.content.postUntitled")}</p></Link>
       {item.price != null ? <p className="community-post-price">{new Intl.NumberFormat(lang === "ar" ? "ar-EG-u-nu-latn" : "en-US").format(item.price)} {t("offers.currency")}</p> : null}
     </> : <div className="community-offer-body">
-      {profileHref ? <Link href={profileHref} className="community-publisher">{identity}</Link> : <div className="community-publisher">{identity}</div>}
       <h3 className="community-offer-title">{title}</h3>
       <div className="community-offer-price"><CommunityIcon name="tag" /><OfferPriceDisplay oldPrice={item.oldPrice} offerPrice={item.offerPrice} size="sm" /></div>
       <div className="community-card-actions">

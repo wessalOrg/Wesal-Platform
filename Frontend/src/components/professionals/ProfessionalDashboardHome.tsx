@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import AccountActivatedModal from "@/components/professionals/AccountActivatedModal";
+import StatsOverviewGrid from "@/components/statistics/StatsOverviewGrid";
+import WeeklySummaryBanner from "@/components/statistics/WeeklySummaryBanner";
+import { useUiLang } from "@/components/layout/LanguageProvider";
 import { useProfessionalAccountAccess } from "@/hooks/useProfessionalAccountAccess";
 import { useProfessionalReviewNotes } from "@/hooks/useProfessionalReviewNotes";
+import { useProfessionalStatistics } from "@/hooks/useProfessionalStatistics";
 import { useProfileAvatarUrl } from "@/hooks/useProfileAvatarUrl";
 import { useT } from "@/i18n";
 import { useOptionalMessagesInbox } from "@/components/messages/MessagesInboxProvider";
@@ -33,6 +37,7 @@ import {
   conversationErrorMessage,
 } from "@/services/conversations";
 import type { ProfessionalAccountPhase } from "@/types/account-approval";
+import type { StatisticsPeriodId } from "@/types/statistics";
 import { PROFESSIONAL_POSTS_PATH } from "@/constants/seekerDashboardNav";
 import "./professional-dashboard.css";
 
@@ -53,8 +58,13 @@ type FeatureCard = {
 export default function ProfessionalDashboardHome() {
   const t = useT();
   const router = useRouter();
+  const lang = useUiLang();
+  const locale = lang === "ar" ? "ar-EG-u-nu-latn" : "en-US";
   const inbox = useOptionalMessagesInbox();
   const access = useProfessionalAccountAccess();
+  const { status: statsStatus, stats, errorKey: statsErrorKey, reload: reloadStats } =
+    useProfessionalStatistics(1, 1);
+  const [statsPeriod, setStatsPeriod] = useState<StatisticsPeriodId>("30d");
   const [contactPending, setContactPending] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [dismissedActivation, setDismissedActivation] = useState<string | null>(null);
@@ -305,24 +315,82 @@ export default function ProfessionalDashboardHome() {
         </>
       )}
 
-      <section aria-labelledby="pro-dash-stats-heading">
-        <h2 id="pro-dash-stats-heading" className="pro-dash-section-title">
-          {t("pro.dash.statsTitle")}
-        </h2>
-        <div className="pro-dash-stats">
-          <div className="pro-dash-stat">
-            <p className="pro-dash-stat-value">0</p>
-            <p className="pro-dash-stat-label">{t("pro.dash.stats.bookings")}</p>
+      <section aria-labelledby="pro-dash-stats-heading" data-testid="pro-dash-quick-stats">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="pro-dash-stats-heading" className="pro-dash-section-title !mb-0">
+              {t("pro.dash.statsTitle")}
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--wesal-muted)]">
+              {t("pro.dash.statsSubtitle")}
+            </p>
           </div>
-          <div className="pro-dash-stat">
-            <p className="pro-dash-stat-value">0</p>
-            <p className="pro-dash-stat-label">{t("pro.dash.stats.followers")}</p>
-          </div>
-          <div className="pro-dash-stat">
-            <p className="pro-dash-stat-value">0</p>
-            <p className="pro-dash-stat-label">{t("pro.dash.stats.posts")}</p>
-          </div>
+          <label className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--wesal-border)] bg-white px-3 text-sm font-semibold text-[var(--wesal-maroon-dark)] shadow-sm">
+            <StatsPeriodCalendarIcon />
+            <span className="sr-only">{t("statistics.period.label")}</span>
+            <select
+              value={statsPeriod}
+              onChange={(event) => setStatsPeriod(event.target.value as StatisticsPeriodId)}
+              className="bg-transparent py-2 outline-none"
+              data-testid="pro-dash-stats-period"
+            >
+              <option value="30d">{t("statistics.period.30d")}</option>
+              <option value="7d">{t("statistics.period.7d")}</option>
+              <option value="all">{t("statistics.period.all")}</option>
+            </select>
+          </label>
         </div>
+        {statsStatus === "loading" ? (
+          <div
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            aria-busy="true"
+          >
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-[7.5rem] animate-pulse rounded-[1.25rem] bg-[var(--wesal-pink-soft)]"
+              />
+            ))}
+          </div>
+        ) : null}
+        {statsStatus === "error" ? (
+          <div className="rounded-[1.25rem] border border-[#f5c6c2] bg-[#fdecea] p-4" role="alert">
+            <p className="text-sm text-[#b42318]">
+              {statsErrorKey?.startsWith("statistics.") || statsErrorKey?.startsWith("errors.")
+                ? t(statsErrorKey)
+                : statsErrorKey || t("statistics.errors.loadFailed")}
+            </p>
+            <button type="button" className="btn-outline mt-3" onClick={() => void reloadStats()}>
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : null}
+        {statsStatus === "ready" && stats ? (
+          <div className="space-y-4">
+            <StatsOverviewGrid stats={stats} locale={locale} />
+            <WeeklySummaryBanner stats={stats} locale={locale} />
+          </div>
+        ) : null}
+        {statsStatus === "forbidden" ? (
+          <div className="pro-dash-stats">
+            <div className="pro-dash-stat">
+              <p className="pro-dash-stat-value">—</p>
+              <p className="pro-dash-stat-label">{t("statistics.cards.profileViews")}</p>
+            </div>
+            <div className="pro-dash-stat">
+              <p className="pro-dash-stat-value">—</p>
+              <p className="pro-dash-stat-label">{t("statistics.cards.postViews")}</p>
+            </div>
+            <div className="pro-dash-stat">
+              <p className="pro-dash-stat-value">—</p>
+              <p className="pro-dash-stat-label">{t("statistics.cards.shares")}</p>
+            </div>
+            <div className="pro-dash-stat">
+              <p className="pro-dash-stat-value">—</p>
+              <p className="pro-dash-stat-label">{t("statistics.cards.saves")}</p>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       {phase === "rejected" || phase === "needs_changes" ? (
@@ -585,6 +653,15 @@ function CheckGlyph() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function StatsPeriodCalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
+      <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M8 3v4M16 3v4M4 10h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

@@ -789,6 +789,7 @@ const ar: MessageCatalog = {
   "pro.dash.lockedTitle": "ما لا يمكنك فعله حالياً",
   "pro.dash.quickTitle": "إجراءات سريعة",
   "pro.dash.statsTitle": "إحصائيات سريعة",
+  "pro.dash.statsSubtitle": "نظرة عامة على تفاعل حسابك",
   "pro.dash.badge.on": "متاح",
   "pro.dash.badge.off": "غير متاح",
   "pro.dash.feature.browse.title": "تصفح الموقع",

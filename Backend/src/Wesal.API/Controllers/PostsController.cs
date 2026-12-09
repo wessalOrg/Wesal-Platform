@@ -75,12 +75,13 @@ public sealed class PostsController(IPostService posts, IPostSharingService shar
 
     [HttpGet("{postId:guid}/images/{imageId:guid}")]
     [AllowAnonymous]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetImage(Guid postId, Guid imageId, CancellationToken cancellationToken)
     {
         var image = await posts.GetImageAsync(postId, imageId, cancellationToken);
+        // Public covers are immutable by id; allow short browser/CDN reuse.
+        Response.Headers.CacheControl = "public, max-age=600";
         return File(image.Content ?? [], image.ContentType);
     }
 

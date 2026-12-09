@@ -88,12 +88,13 @@ public sealed class ProfessionalOffersController(IProfessionalOfferService offer
 
     [HttpGet("{offerId:guid}/images/{imageId:guid}")]
     [AllowAnonymous]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetImage(Guid offerId, Guid imageId, CancellationToken cancellationToken)
     {
         var image = await offers.GetImageAsync(offerId, imageId, cancellationToken);
+        // Public covers are immutable by id; allow short browser/CDN reuse.
+        Response.Headers.CacheControl = "public, max-age=600";
         return File(image.Content ?? [], image.ContentType);
     }
 }

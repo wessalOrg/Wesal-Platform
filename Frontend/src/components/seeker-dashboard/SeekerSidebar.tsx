@@ -200,17 +200,6 @@ function NavIcon({ id }: { id: SeekerDashboardNavId }) {
           <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       );
-    case "statistics":
-      return (
-        <svg viewBox="0 0 24 24" fill="none" className="h-[1.15rem] w-[1.15rem]" aria-hidden="true">
-          <path
-            d="M5 19V10M12 19V5M19 19v-7"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
     case "messages":
       return (
         <svg viewBox="0 0 24 24" fill="none" className="h-[1.15rem] w-[1.15rem]" aria-hidden="true">

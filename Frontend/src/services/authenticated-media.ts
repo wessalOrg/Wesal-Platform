@@ -2,8 +2,8 @@ import api from "@/lib/api";
 
 /**
  * Fetches an API-mediated media path with the axios Bearer client and returns
- * a blob object URL. Use for `/api/v1/.../images/...` routes that reject bare
- * `<img>` requests when the content is not anonymously visible.
+ * a blob object URL. Use for admin/private media that rejects bare `<img>`
+ * requests. Public offer/post image GETs are anonymous — prefer a normal `<img>`.
  */
 export async function fetchAuthenticatedMediaBlob(
   imagePath: string,
@@ -40,11 +40,13 @@ export async function fetchAuthenticatedMediaBlob(
   return URL.createObjectURL(blob);
 }
 
-/** True when the URL must be loaded via the authenticated API client. */
-export function isAuthenticatedMediaPath(url: string | null | undefined): boolean {
-  const value = (url ?? "").trim();
-  if (!value) return false;
-  if (/\/api\/v1\/(?:offers|posts)\//i.test(value)) return true;
-  if (/^\/(?:offers|posts)\/[^/]+\/images\//i.test(value)) return true;
+/**
+ * True when the URL must be loaded via the authenticated API client.
+ * Offer/post cover routes are AllowAnonymous — card UIs use direct `<img>`
+ * so the browser can parallelize and cache. Admin thumbs still call
+ * {@link fetchAuthenticatedMediaBlob} explicitly.
+ */
+export function isAuthenticatedMediaPath(_url: string | null | undefined): boolean {
+  // Kept for AuthenticatedApiImage; public publishing images no longer need blob auth.
   return false;
 }

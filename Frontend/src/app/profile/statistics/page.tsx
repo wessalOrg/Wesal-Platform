@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
-import ProfessionalStatisticsPage from "@/components/statistics/ProfessionalStatisticsPage";
-import { translate } from "@/i18n";
+import { redirect } from "next/navigation";
+import { REGULAR_PROFILE_PATH } from "@/lib/account-profile-path";
 
-export const metadata: Metadata = {
-  title: translate("meta.statisticsTitle", "ar"),
-  description: translate("meta.statisticsDescription", "ar"),
-};
-
+/** Statistics live on the professional home quick-stats section now. */
 export default function ProfileStatisticsRoutePage() {
-  return <ProfessionalStatisticsPage />;
+  redirect(REGULAR_PROFILE_PATH);
 }

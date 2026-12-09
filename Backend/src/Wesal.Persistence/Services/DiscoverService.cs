@@ -99,8 +99,12 @@ public sealed class DiscoverService(ApplicationDbContext db, TimeProvider clock)
                 select new DiscoverItemDto
                 {
                     ContentType = "Post", Id = post.Id, OwnerUserId = post.OwnerUserId, Content = post.Content,
-                    Price = post.Price, ImageUrl = db.PostImages.Where(image => image.PostId == post.Id)
-                        .OrderBy(image => image.Order).Select(image => $"/api/v1/posts/{post.Id}/images/{image.Id}").FirstOrDefault(),
+                    Price = post.Price,
+                    // Use concatenable strings — EF cannot translate interpolated FormattableString here.
+                    ImageUrl = db.PostImages.Where(image => image.PostId == post.Id)
+                        .OrderBy(image => image.Order)
+                        .Select(image => "/api/v1/posts/" + post.Id.ToString() + "/images/" + image.Id.ToString())
+                        .FirstOrDefault(),
                     CreatedAt = post.CreatedAt
                 };
             result.Add(posts);
@@ -146,8 +150,11 @@ public sealed class DiscoverService(ApplicationDbContext db, TimeProvider clock)
                     ContentType = "ProfessionalOffer", Id = offer.Id, OwnerUserId = offer.OwnerUserId,
                     Content = offer.Content, OldPrice = offer.OldPrice, OfferPrice = offer.OfferPrice,
                     StartsAt = offer.StartsAt, EndsAt = offer.EndsAt,
+                    // Use concatenable strings — EF cannot translate interpolated FormattableString here.
                     ImageUrl = db.ProfessionalOfferImages.Where(image => image.OfferId == offer.Id)
-                        .OrderBy(image => image.Order).Select(image => $"/api/v1/offers/{offer.Id}/images/{image.Id}").FirstOrDefault(),
+                        .OrderBy(image => image.Order)
+                        .Select(image => "/api/v1/offers/" + offer.Id.ToString() + "/images/" + image.Id.ToString())
+                        .FirstOrDefault(),
                     CreatedAt = offer.CreatedAt
                 };
             result.Add(professionalOffers);

@@ -38,7 +38,7 @@ function BackHomeArrow() {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-4 w-4 shrink-0 rtl:rotate-180"
+      className="h-4 w-4 shrink-0"
       aria-hidden="true"
     >
       <path d="M9 18l6-6-6-6" />
