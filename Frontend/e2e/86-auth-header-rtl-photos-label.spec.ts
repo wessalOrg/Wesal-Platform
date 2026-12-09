@@ -204,13 +204,13 @@ test("auth minimal header computes RTL start/end positions and rotates the back 
   });
 
   expect(metrics).not.toBeNull();
-  expect(metrics!.brandClass).toContain("start-4");
-  expect(metrics!.brandClass).not.toContain("left-4");
-  expect(metrics!.backClass).toContain("end-4");
-  expect(metrics!.backClass).not.toContain("right-4");
+  expect(metrics!.brandClass).toContain("end-4");
+  expect(metrics!.brandClass).not.toContain("right-4");
+  expect(metrics!.backClass).toContain("start-4");
+  expect(metrics!.backClass).not.toContain("left-4");
   expect(metrics!.arrowClass).toContain("rtl:rotate-180");
-  // In RTL, inline-start (brand) is on the right; inline-end (back) on the left.
-  expect(metrics!.brandLeft).toBeGreaterThan(metrics!.backLeft);
+  // In RTL, inline-start (back home) is on the right; inline-end (brand) on the left.
+  expect(metrics!.backLeft).toBeGreaterThan(metrics!.brandLeft);
   expect(metrics!.transform).not.toBe("none");
   expect(metrics!.transform).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
 });
