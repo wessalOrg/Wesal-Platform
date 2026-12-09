@@ -147,7 +147,9 @@ jobs:
           set -euo pipefail
           base_sha="$PR_BASE_SHA"
           if [[ -z "$base_sha" ]]; then base_sha="$PUSH_BEFORE_SHA"; fi
-          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]]; then
+          # Force-pushes leave github.event.before pointing at a rewritten tip that
+          # checkout may not contain; fall back to the parent of HEAD.
+          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]] || ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
             base_sha="$(git rev-parse HEAD^)"
           fi
           git diff --no-ext-diff --unified=0 "$base_sha" HEAD |
