@@ -316,30 +316,28 @@ export default function ProfessionalDashboardHome() {
       )}
 
       <section aria-labelledby="pro-dash-stats-heading" data-testid="pro-dash-quick-stats">
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <h2 id="pro-dash-stats-heading" className="pro-dash-section-title !mb-0">
-              {t("pro.dash.statsTitle")}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-[var(--wesal-muted)]">
-              {t("pro.dash.statsSubtitle")}
-            </p>
-          </div>
-          <label className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--wesal-border)] bg-white px-3 text-sm font-semibold text-[var(--wesal-maroon-dark)] shadow-sm">
-            <StatsPeriodCalendarIcon />
-            <span className="sr-only">{t("statistics.period.label")}</span>
-            <select
-              value={statsPeriod}
-              onChange={(event) => setStatsPeriod(event.target.value as StatisticsPeriodId)}
-              className="bg-transparent py-2 outline-none"
-              data-testid="pro-dash-stats-period"
-            >
-              <option value="30d">{t("statistics.period.30d")}</option>
-              <option value="7d">{t("statistics.period.7d")}</option>
-              <option value="all">{t("statistics.period.all")}</option>
-            </select>
-          </label>
+        <div className="mb-3 min-w-0">
+          <h2 id="pro-dash-stats-heading" className="pro-dash-section-title !mb-0">
+            {t("pro.dash.statsTitle")}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-[var(--wesal-muted)]">
+            {t("pro.dash.statsSubtitle")}
+          </p>
         </div>
+        <label className="mb-4 inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl border border-[var(--wesal-border)] bg-white px-3 text-sm font-semibold text-[var(--wesal-maroon-dark)] shadow-sm">
+          <StatsPeriodCalendarIcon />
+          <span className="sr-only">{t("statistics.period.label")}</span>
+          <select
+            value={statsPeriod}
+            onChange={(event) => setStatsPeriod(event.target.value as StatisticsPeriodId)}
+            className="bg-transparent py-2 outline-none"
+            data-testid="pro-dash-stats-period"
+          >
+            <option value="30d">{t("statistics.period.30d")}</option>
+            <option value="7d">{t("statistics.period.7d")}</option>
+            <option value="all">{t("statistics.period.all")}</option>
+          </select>
+        </label>
         {statsStatus === "loading" ? (
           <div
             className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"

@@ -28,137 +28,98 @@ export default function DiscoverExploreCard({
   onFavoriteChanged,
 }: DiscoverExploreCardProps) {
   const t = useT();
-  const href = discoverItemHref(item);
+  const href = discoverItemHref(item) ?? "/discover";
   const title =
     item.displayName?.trim() ||
     item.content?.trim() ||
     t("offers.card.untitled");
   const isPost = item.contentType === "Post";
   const isHall = item.contentType === "Hall";
+  const location = item.location?.trim() || null;
+  const roleLabel = discoverTypeLabel(item.contentType, t);
+  const ctaLabel = isHall
+    ? t("halls.catalog.bookNow")
+    : t("home.providers.inquire");
 
   return (
     <article
-      className="group overflow-hidden rounded-[1.15rem] border border-[var(--wesal-border)] bg-white shadow-[0_0.65rem_1.5rem_rgba(90,55,45,0.07)] transition hover:shadow-[0_1rem_2rem_rgba(90,55,45,0.12)]"
+      className="hall-card flex h-full flex-col overflow-hidden rounded-[0.95rem] border-0 bg-white shadow-[0_9px_24px_rgba(90,55,45,0.075)]"
       style={{ animationDelay: `${index * 40}ms` }}
       data-testid={`discover-card-${item.id}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-[color-mix(in_srgb,var(--wesal-maroon)_10%,white)]">
-        {href ? (
-          <Link href={href} className="absolute inset-0" prefetch aria-label={title}>
-            {item.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.imageUrl}
-                alt=""
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[var(--wesal-pink)]">
+        <Link href={href} className="absolute inset-0" prefetch aria-label={title}>
+          {item.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.imageUrl}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-3xl font-extrabold text-[var(--wesal-maroon)]">
+              {(title.charAt(0) || "?").toUpperCase()}
+            </span>
+          )}
+        </Link>
+
+        {isPost || isHall ? (
+          <div className="absolute end-2.5 top-2.5 z-10">
+            {isPost ? (
+              <PostHeartButton
+                postId={item.id}
+                initialSaved={initialSaved}
+                onChanged={onFavoriteChanged}
               />
             ) : (
-              <span className="flex h-full w-full items-center justify-center text-2xl font-extrabold text-[var(--wesal-maroon)]">
-                {(title.charAt(0) || "?").toUpperCase()}
-              </span>
+              <HallHeartButton hallId={item.id} />
             )}
-          </Link>
-        ) : item.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-2xl font-extrabold text-[var(--wesal-maroon)]">
-            {(title.charAt(0) || "?").toUpperCase()}
           </div>
-        )}
-
-        <div className="absolute end-2.5 top-2.5 z-10">
-          {isPost ? (
-            <PostHeartButton
-              postId={item.id}
-              initialSaved={initialSaved}
-              onChanged={onFavoriteChanged}
-            />
-          ) : isHall ? (
-            <HallHeartButton hallId={item.id} />
-          ) : null}
-        </div>
+        ) : null}
       </div>
 
-      {href ? (
-        <Link
-          href={href}
-          className="flex items-center gap-2 p-3.5"
-          prefetch
-        >
-          <CardFooter
-            title={title}
-            location={item.location}
-            contentType={item.contentType}
-            showRating={isHall}
-          />
-        </Link>
-      ) : (
-        <div className="flex items-center gap-2 p-3.5">
-          <CardFooter
-            title={title}
-            location={item.location}
-            contentType={item.contentType}
-            showRating={isHall}
-          />
+      <div className="flex flex-1 flex-col space-y-2 p-3.5 sm:p-4">
+        <h3 className="text-[0.95rem] font-bold leading-snug text-[var(--wesal-maroon)] sm:text-base">
+          {title}
+        </h3>
+        {location ? (
+          <p className="text-[0.8rem] text-[var(--wesal-muted)] sm:text-sm">{location}</p>
+        ) : null}
+        <p className="text-[0.8rem] text-[var(--wesal-muted)] sm:text-sm">{roleLabel}</p>
+        <div className="mt-auto flex items-end justify-end pt-1">
+          <Link
+            href={href}
+            className="hall-card-book btn-primary shrink-0 !min-h-9 !rounded-lg !bg-[var(--wesal-maroon-dark)] !px-3 !text-xs !font-bold hover:!bg-[#8a454b]"
+            data-testid={`discover-inquire-${item.id}`}
+          >
+            {ctaLabel}
+          </Link>
         </div>
-      )}
+      </div>
     </article>
   );
 }
 
-function CardFooter({
-  title,
-  location,
-  contentType,
-  showRating,
+function PostHeartButton({
+  postId,
+  initialSaved,
+  onChanged,
 }: {
-  title: string;
-  location: string | null;
-  contentType: string;
-  showRating: boolean;
-}) {
-  const t = useT();
-  return (
-    <>
-      <div className="min-w-0 flex-1">
-        <h3 className="truncate text-sm font-extrabold text-[var(--wesal-maroon-dark)]">
-          {title}
-        </h3>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--wesal-muted)]">
-          {location ? (
-            <span className="inline-flex items-center gap-1 truncate">
-              <PinIcon />
-              {location}
-            </span>
-          ) : (
-            <span className="truncate">{discoverTypeLabel(contentType, t)}</span>
-          )}
-          {showRating ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-[#c9a227]">
-              <StarIcon />
-              —
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <span
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--wesal-maroon)] text-white"
-        aria-hidden="true"
-      >
-        <ChevronIcon />
-      </span>
-    </>
-  );
-}
-
-function PostHeartButton({ postId, initialSaved, onChanged }: {
   postId: string;
   initialSaved?: boolean | null;
   onChanged?: (postId: string, saved: boolean) => void;
 }) {
-  return <PostFavoriteButton postId={postId} initialSaved={initialSaved} variant="icon"
-    testId={"discover-favorite-" + postId} onChanged={saved => onChanged?.(postId, saved)} />;
+  return (
+    <PostFavoriteButton
+      postId={postId}
+      initialSaved={initialSaved}
+      variant="icon"
+      testId={"discover-favorite-" + postId}
+      onChanged={(saved) => onChanged?.(postId, saved)}
+    />
+  );
 }
 
 function HallHeartButton({ hallId }: { hallId: string }) {
@@ -220,41 +181,6 @@ function HeartIcon({ filled }: { filled: boolean }) {
         d="M12 19.2 5.4 12.8a3.8 3.8 0 0 1 5.4-5.4L12 8.6l1.2-1.2a3.8 3.8 0 0 1 5.4 5.4L12 19.2Z"
         stroke="currentColor"
         strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function PinIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-3 w-3" aria-hidden="true">
-      <path
-        d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <circle cx="12" cy="11" r="1.8" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-function StarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden="true">
-      <path d="m12 3.5 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.8 7.2 18.4l.9-5.4L4.2 9.2l5.4-.8L12 3.5Z" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 rtl:rotate-180" aria-hidden="true">
-      <path
-        d="M10 7l5 5-5 5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
