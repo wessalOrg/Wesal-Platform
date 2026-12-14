@@ -1,14 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 640" preserveAspectRatio="none">
-  <!-- Soft S-curve; bottom stays filled to the corner (no diagonal slash). -->
+  <!--
+    Clear S-waves + mild bottom inward bend.
+    Bottom still reaches the left corner (no diagonal slash).
+  -->
   <path
     fill="#000"
     d="M0 0
-       H152
-       C176 32 158 64 168 110
-       C180 168 148 210 164 270
-       C180 330 150 380 166 440
-       C180 490 155 540 160 580
-       C163 610 155 630 148 640
+       H148
+       C174 36 152 72 166 120
+       C182 180 146 220 164 280
+       C182 340 148 390 166 450
+       C180 500 150 545 158 585
+       C162 612 145 630 128 640
        H0
        Z"
   />

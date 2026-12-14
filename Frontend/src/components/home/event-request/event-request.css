@@ -589,8 +589,8 @@
   display: none;
   width: min(38%, 21rem);
   pointer-events: none;
-  --event-request-media-mask: url("/home/event-request-mask-rtl.svg?v=11");
-  --event-request-media-mask-ltr: url("/home/event-request-mask-ltr.svg?v=11");
+  --event-request-media-mask: url("/home/event-request-mask-rtl.svg?v=12");
+  --event-request-media-mask-ltr: url("/home/event-request-mask-ltr.svg?v=12");
 }
 
 .event-request-media-frame {

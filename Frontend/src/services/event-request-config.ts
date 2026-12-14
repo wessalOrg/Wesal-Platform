@@ -78,6 +78,10 @@ export async function fetchEventRequestConfig(
     ) {
       throw error;
     }
+    // Local/dev: keep the landing form usable when the API is down.
+    if (process.env.NODE_ENV !== "production") {
+      return structuredClone(getEventRequestConfigDevFixture(options.lang ?? "ar"));
+    }
     if (error instanceof ApiError) {
       throw new EventRequestConfigUnavailableError(
         "Could not load event request configuration from the server.",
