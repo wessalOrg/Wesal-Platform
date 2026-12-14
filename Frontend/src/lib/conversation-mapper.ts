@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { resolveOfferMediaUrl } from "@/lib/offer-format";
 import { recognizedConversationKind } from "@/lib/conversation-classification";
+import { parseEventRequestConversationContext } from "@/lib/event-request-conversation-context";
 import type {
   ConversationSummary,
   ContentInquiryTarget,
@@ -155,7 +156,13 @@ export function mapThreadMessageDto(data: unknown): ThreadMessage | null {
   const content = asText(dto.content ?? dto.Content);
   const attachment = readAttachment(dto);
   const context = readContext(dto);
-  const hasContext = Boolean(context.contextPostId || context.contextOfferId || context.contextTitle);
+  const eventRequestContext = parseEventRequestConversationContext(dto);
+  const hasContext = Boolean(
+    context.contextPostId ||
+      context.contextOfferId ||
+      context.contextTitle ||
+      eventRequestContext,
+  );
   if (!id || (!content && !attachment.hasAttachment && !hasContext)) return null;
   return {
     id,
@@ -169,6 +176,7 @@ export function mapThreadMessageDto(data: unknown): ThreadMessage | null {
     attachmentUrl: attachment.attachmentUrl,
     attachmentFileName: attachment.attachmentFileName,
     ...context,
+    eventRequestContext,
   };
 }
 

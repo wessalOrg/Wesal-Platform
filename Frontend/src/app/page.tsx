@@ -12,6 +12,9 @@ const FeaturedHallsSection = dynamic(
 const OccasionServicesSection = dynamic(
   () => import("@/components/home/OccasionServicesSection"),
 );
+const EventRequestSection = dynamic(
+  () => import("@/components/home/event-request/EventRequestSection"),
+);
 const HowItWorksSection = dynamic(
   () => import("@/components/home/HowItWorksSection"),
 );
@@ -28,6 +31,7 @@ export default function Home() {
         <OccasionServicesSection />
         <HowItWorksSection />
         <StorySection />
+        <EventRequestSection />
       </main>
       <Footer />
     </>

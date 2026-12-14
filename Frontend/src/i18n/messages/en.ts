@@ -212,6 +212,80 @@ const en: MessageCatalog = {
   "home.services.s6.title": "Favors and invitations",
   "home.services.s6.meta": "35+ specialist shops",
   "home.services.s6.desc": "Printed and digital invitations with a gold seal, keepsake gifts",
+  "home.eventRequest.title": "Request your event services easily",
+  "home.eventRequest.description":
+    "Tell us about your event, and the right service providers will be notified to contact you.",
+  "home.eventRequest.imageAlt": "An elegant event setup on Wesal",
+  "home.eventRequest.formLandmark": "Event request form",
+  "home.eventRequest.fullNameLabel": "Full name",
+  "home.eventRequest.fullNamePlaceholder": "Enter your full name",
+  "home.eventRequest.eventDateLabel": "Event date",
+  "home.eventRequest.eventDatePlaceholder": "Choose the event date",
+  "home.eventRequest.eventTypeLabel": "Event type",
+  "home.eventRequest.errors.fullNameRequired": "Please enter your full name.",
+  "home.eventRequest.errors.eventDateRequired": "Please choose the event date.",
+  "home.eventRequest.errors.eventDateInvalid": "The event date is not valid.",
+  "home.eventRequest.errors.eventDatePast": "Past dates are not allowed.",
+  "home.eventRequest.errors.eventTypeRequired": "Please choose an event type.",
+  "home.eventRequest.errors.eventTypeUnavailable":
+    "The selected event type is no longer available. Please choose again.",
+  "home.eventRequest.config.loading": "Loading event types…",
+  "home.eventRequest.config.empty": "No event types are available right now.",
+  "home.eventRequest.config.error":
+    "Could not load event request settings. Please try again.",
+  "home.eventRequest.config.unavailable":
+    "Event type settings are temporarily unavailable. Please try again.",
+  "home.eventRequest.config.malformed":
+    "The event type settings returned by the server could not be read. Please try again later.",
+  "home.eventRequest.config.retry": "Try again",
+  "home.eventRequest.servicesHeading": "Required services",
+  "home.eventRequest.answer.yes": "Yes",
+  "home.eventRequest.answer.no": "No",
+  "home.eventRequest.errors.servicesIncomplete": "Please answer all service questions.",
+  "home.eventRequest.errors.servicesAtLeastOne": "Please choose at least one service.",
+  "home.eventRequest.errors.questionsUnavailable":
+    "Service questions for this event type could not be loaded. Try another type or retry later.",
+  "home.eventRequest.submit.label": "Submit Event Request",
+  "home.eventRequest.submit.loading": "Sending your request...",
+  "home.eventRequest.success.title": "Your event request was sent successfully",
+  "home.eventRequest.success.description":
+    "Your request has been registered, and the appropriate service providers will be notified based on your selections.",
+  "home.eventRequest.success.groupsLabel": "Service providers to be notified",
+  "home.eventRequest.success.groups.halls": "Hall owners",
+  "home.eventRequest.success.groups.coordinators": "Event coordinators",
+  "home.eventRequest.success.groups.photographers": "Photographers",
+  "home.eventRequest.success.newRequest": "Send another event request",
+  "home.eventRequest.submit.errors.unavailable":
+    "Event request submission is not available from the server yet.",
+  "home.eventRequest.submit.errors.network":
+    "Network connectivity could not be verified during submission. The request may already have been registered, so please wait before trying again.",
+  "home.eventRequest.submit.errors.unconfirmed":
+    "We could not confirm the result of your event request submission. The request may already have been registered, so please wait a moment before trying again.",
+  "home.eventRequest.submit.errors.unauthorized": "Please sign in to submit an event request.",
+  "home.eventRequest.submit.errors.sessionExpired":
+    "Your session has expired. Please sign in again and then try again.",
+  "home.eventRequest.submit.errors.forbidden":
+    "Your current account is not authorized to submit an event request. Retrying will not change this permission.",
+  "home.eventRequest.submit.errors.rateLimit":
+    "You have exceeded the allowed limit for submitting requests right now. Please try again later.",
+  "home.eventRequest.submit.errors.duplicate":
+    "A similar request was submitted recently. Please wait before sending another request with the same details.",
+  "home.eventRequest.submit.errors.conflict":
+    "The request could not be completed due to a data conflict. Review your details and try again later.",
+  "home.eventRequest.submit.errors.validation": "Please correct the highlighted fields and try again.",
+  "home.eventRequest.submit.errors.server":
+    "A server error occurred while processing the request. It may not have completed — wait a moment before trying again.",
+  "home.eventRequest.submit.errors.unknown": "Could not send the request. Please try again.",
+  "home.eventRequest.submit.errors.fields.fullName": "The name is invalid. Please enter a valid name.",
+  "home.eventRequest.submit.errors.fields.eventDate":
+    "The event date is invalid or not accepted. Choose a suitable date from the calendar.",
+  "home.eventRequest.submit.errors.fields.eventTypeId":
+    "The event type is invalid. Please choose a supported type.",
+  "home.eventRequest.submit.errors.fields.hall": "The hall service answer is invalid.",
+  "home.eventRequest.submit.errors.fields.decoration_gifts":
+    "The decoration and gifts service answer is invalid.",
+  "home.eventRequest.submit.errors.fields.photography": "The photography service answer is invalid.",
+  "home.eventRequest.submit.errors.fields.services": "Select at least one service.",
   "home.how.eyebrow": "From search to booking confirmation",
   "home.how.title": "How Wesal works",
   "home.how.subtitle":
@@ -918,6 +992,31 @@ const en: MessageCatalog = {
   "notify.welcome.title": "Welcome to Wesal",
   "notify.welcome.body":
     "Welcome to Wesal! You can now explore wedding halls and find the right one.",
+  "messages.eventRequest.title": "Event request",
+  "messages.eventRequest.subtitle": "This conversation started from an event request",
+  "messages.eventRequest.fields.seekerName": "Seeker name",
+  "messages.eventRequest.fields.eventDate": "Event date",
+  "messages.eventRequest.fields.eventType": "Event type",
+  "messages.eventRequest.fields.requestedService": "Requested service",
+  "messages.eventRequest.services.hall": "Event hall",
+  "messages.eventRequest.services.decorationGifts": "Decoration and gifts",
+  "messages.eventRequest.services.photography": "Event photography",
+  "notify.eventRequest.hall.title": "New event request",
+  "notify.eventRequest.hall.body":
+    "Seeker \"{name}\" is looking for a hall on \"{date}\" for \"{eventType}\". Click here to contact them about your venue and offers.",
+  "notify.eventRequest.decorationGifts.title": "New event request",
+  "notify.eventRequest.decorationGifts.body":
+    "Seeker \"{name}\" is looking for decoration and gift shops on \"{date}\" for \"{eventType}\". Click here to contact them about your products and offers.",
+  "notify.eventRequest.photography.title": "New event request",
+  "notify.eventRequest.photography.body":
+    "Seeker \"{name}\" is looking for photographers on \"{date}\" for \"{eventType}\". Click here to contact them about your photography and offers.",
+  "notify.eventRequest.eventTypes.graduation": "Graduation party",
+  "notify.eventRequest.eventTypes.wedding": "Wedding",
+  "notify.eventRequest.eventTypes.newborn": "Newborn celebration",
+  "notify.eventRequest.eventTypes.workshop": "Workshop",
+  "notify.eventRequest.eventTypes.importantEvent": "Important event",
+  "notify.eventRequest.eventTypes.youthParty": "Youth party",
+  "notify.eventRequest.eventTypes.unknown": "Event",
   "notify.bookingSubmitted.title": "Booking request sent",
   "notify.bookingSubmitted.body":
     "Your booking request was sent to the hall owner and is awaiting review.",
@@ -2824,6 +2923,7 @@ const en: MessageCatalog = {
   "home.hero.description": "So you can enjoy your joy with ease.",
   "home.hero.ctaStart": "Start planning now",
   "home.hero.ctaExplore": "Explore options",
+  "home.hero.ctaEventRequest": "Request your event services easily",
   "home.hero.tagline": "Because beautiful details start here",
   "home.hero.title1": "Choose the place",
   "home.hero.title2": "that fits your day",

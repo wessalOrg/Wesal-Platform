@@ -16,6 +16,7 @@ import ConversationList from "@/components/messages/ConversationList";
 import MessagesErrorBoundary from "@/components/messages/MessagesErrorBoundary";
 import MessageThreadView from "@/components/messages/MessageThreadView";
 import OwnerConfirmPaymentBar from "@/components/messages/OwnerConfirmPaymentBar";
+import EventRequestContextCard from "@/components/messages/EventRequestContextCard";
 import ProductInquiryCard from "@/components/offers/ProductInquiryCard";
 import ProtectedHallMessageThread from "@/components/messages/ProtectedHallMessageThread";
 import { useMessagesInbox } from "@/components/messages/MessagesInboxProvider";
@@ -27,6 +28,7 @@ import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { useT } from "@/i18n";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
 import { useConversationContext } from "@/hooks/useConversationContext";
+import { useEventRequestConversationContext } from "@/hooks/useEventRequestConversationContext";
 import { isOwnerAdminConversation, ownerConversationTitle } from "@/lib/owner-admin-conversation";
 import { floatingPanelBounds } from "@/lib/floating-panel-bounds";
 import {
@@ -93,6 +95,7 @@ export default function MessagesInboxPanel() {
   const {
     isOpen,
     selectedId,
+    refreshEpoch,
     canUseMessaging,
     currentUserId,
     inboxStatus,
@@ -306,13 +309,17 @@ export default function MessagesInboxPanel() {
     handle.addEventListener("pointercancel", onUp);
   };
 
+  const adminAccountThread = selected ? isAdminAccountConversation(selected) : false;
   const inquiryContext = useConversationContext(selectedId, thread?.messages);
+  const eventRequestContext = useEventRequestConversationContext(selectedId, {
+    disabled: adminAccountThread,
+    refreshEpoch,
+  });
   if (!isOpen || typeof document === "undefined") return null;
 
   const peerIsAdmin = selected
     ? isOwnerAdminConversation(selected)
     : false;
-  const adminAccountThread = selected ? isAdminAccountConversation(selected) : false;
   const threadTitle = selected
     ? peerIsAdmin || isHallOwner
       ? ownerConversationTitle(selected, lang)
@@ -461,6 +468,9 @@ export default function MessagesInboxPanel() {
                 }
                 context={
                   <>
+                    {eventRequestContext ? (
+                      <EventRequestContextCard context={eventRequestContext} />
+                    ) : null}
                     {inquiryContext ? (
                       <ProductInquiryCard
                         context={inquiryContext}

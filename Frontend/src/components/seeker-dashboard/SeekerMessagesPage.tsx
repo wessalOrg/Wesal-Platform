@@ -10,6 +10,7 @@ import MessageThreadView from "@/components/messages/MessageThreadView";
 import OwnerConfirmPaymentBar from "@/components/messages/OwnerConfirmPaymentBar";
 import OwnerInboxList, { OwnerChatHallCard } from "@/components/messages/OwnerInboxList";
 import ProfessionalInboxList from "@/components/messages/ProfessionalInboxList";
+import EventRequestContextCard from "@/components/messages/EventRequestContextCard";
 import ProductInquiryCard from "@/components/offers/ProductInquiryCard";
 import { useMessagesInbox } from "@/components/messages/MessagesInboxProvider";
 import ProtectedHallMessageThread from "@/components/messages/ProtectedHallMessageThread";
@@ -28,6 +29,7 @@ import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
 import { useConversationContext } from "@/hooks/useConversationContext";
+import { useEventRequestConversationContext } from "@/hooks/useEventRequestConversationContext";
 import {
   conversationHallLabel,
   conversationPeerRoleLabel,
@@ -52,6 +54,7 @@ export default function SeekerMessagesPage() {
     isProfessional && searchParams.get("contact") === "admin";
   const {
     selectedId,
+    refreshEpoch,
     canUseMessaging,
     currentUserId,
     inboxStatus,
@@ -133,6 +136,10 @@ export default function SeekerMessagesPage() {
     ? isAdminAccountConversation(selected)
     : professionalContactAdmin;
   const inquiryContext = useConversationContext(selectedId, thread?.messages);
+  const eventRequestContext = useEventRequestConversationContext(selectedId, {
+    disabled: adminAccountThread,
+    refreshEpoch,
+  });
   const peerIsAdmin = selected
     ? isOwnerAdminConversation(selected) || isAdminAccountConversation(selected)
     : ownerContactAdmin || professionalContactAdmin;
@@ -331,6 +338,9 @@ export default function SeekerMessagesPage() {
                 appearance={isHallOwner ? "owner" : "default"}
                 context={
                   <>
+                    {eventRequestContext ? (
+                      <EventRequestContextCard context={eventRequestContext} />
+                    ) : null}
                     {inquiryContext ? (
                       <ProductInquiryCard context={inquiryContext} variant="compact" />
                     ) : null}

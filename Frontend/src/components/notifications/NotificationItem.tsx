@@ -1,6 +1,12 @@
 "use client";
 
+import { useUiLang } from "@/components/layout/LanguageProvider";
+import { useT } from "@/i18n";
 import { conversationAvatarInitials } from "@/lib/conversation-display";
+import {
+  formatEventRequestNotificationDate,
+  isEventRequestNotification,
+} from "@/lib/event-request-notification";
 import { formatNotificationTime } from "@/lib/platform-notification-routes";
 import type { PlatformNotification, PlatformNotificationTone } from "@/types/platform-notification";
 
@@ -15,12 +21,15 @@ export default function NotificationItem({
   variant = "panel",
   onOpen,
 }: NotificationItemProps) {
+  const t = useT();
+  const lang = useUiLang();
   const isMessage = item.type === "new_message";
   const avatarUrl = item.metadata.sender_avatar_url?.trim() || null;
   const senderName = item.metadata.sender_name?.trim() || item.title;
   const count = Number(item.metadata.message_count || 0);
   const unread = !item.is_read;
   const feed = variant === "feed";
+  const { title, body } = resolveNotificationCopy(item, t, lang === "en" ? "en" : "ar");
 
   return (
     <button
@@ -57,8 +66,8 @@ export default function NotificationItem({
       )}
 
       <span className="col-start-2 row-start-1 min-w-0">
-        <span className="block truncate text-sm font-bold leading-5 text-[var(--wesal-maroon-dark)]">
-          {isMessage ? senderName : item.title}
+        <span className="block break-words text-sm font-bold leading-5 text-[var(--wesal-maroon-dark)] [overflow-wrap:anywhere]">
+          {isMessage ? senderName : title}
           {isMessage && count > 1 ? ` · ${count}` : ""}
         </span>
       </span>
@@ -79,8 +88,8 @@ export default function NotificationItem({
       </span>
 
       <span className="col-start-2 col-end-4 row-start-2 min-w-0">
-        <span className="line-clamp-2 block text-xs leading-5 text-[var(--wesal-muted)]">
-          {item.body}
+        <span className="line-clamp-3 block break-words text-xs leading-5 text-[var(--wesal-muted)] [overflow-wrap:anywhere]">
+          {body}
         </span>
         {item.action_label ? (
           <span className="wesal-notify-item-action mt-1 inline-block text-[0.7rem] font-bold text-[var(--wesal-maroon)]">
@@ -90,6 +99,36 @@ export default function NotificationItem({
       </span>
     </button>
   );
+}
+
+function resolveNotificationCopy(
+  item: PlatformNotification,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  lang: "ar" | "en",
+): { title: string; body: string } {
+  const serverTitle = item.title?.trim() ?? "";
+  const serverBody = item.body?.trim() ?? "";
+  if (serverTitle || serverBody) {
+    return { title: serverTitle || serverBody, body: serverBody };
+  }
+
+  if (!isEventRequestNotification(item.type) || !item.titleKey || !item.bodyKey) {
+    return { title: serverTitle, body: serverBody };
+  }
+
+  const name = item.params.name?.trim() || item.metadata.user_name?.trim() || "";
+  const date =
+    formatEventRequestNotificationDate(item.params.date || item.metadata.date, lang) || "";
+  const eventType = item.params.eventType?.trim() || "";
+  if (!name || !date || !eventType) {
+    return { title: serverTitle, body: serverBody };
+  }
+
+  const params = { name, date, eventType };
+  return {
+    title: t(item.titleKey, params),
+    body: t(item.bodyKey, params),
+  };
 }
 
 function toneSurface(tone: PlatformNotificationTone): string {

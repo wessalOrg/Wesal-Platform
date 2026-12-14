@@ -50,6 +50,10 @@ function messagesPath(id: string | null): string {
  * statistics dashboard only (Section 14 / 16).
  */
 const SERVER_NOTIFICATION_KIND_MAP: Record<string, ServerNotificationKindMapping> = {
+  // Audience is the FE inbox channel (`useNotifications` / audienceFromIdentity), not a
+  // backend recipient role. Hall owners use the "owner" channel; photographers,
+  // coordinators, and registered users share the "seeker"/profile channel. Role-accurate
+  // Event Request visibility is enforced separately by canReceiveEventRequestNotification.
   EVENT_REQUEST_HALL: { type: "event_request_hall", audience: "owner", tone: "info", target: "conversation" },
   EVENT_REQUEST_DECORATION_GIFTS: { type: "event_request_decoration_gifts", audience: "seeker", tone: "info", target: "conversation" },
   EVENT_REQUEST_PHOTOGRAPHY: { type: "event_request_photography", audience: "seeker", tone: "info", target: "conversation" },
@@ -388,7 +392,7 @@ export function mapServerNotification(
   const mapping = kind && Object.hasOwn(SERVER_NOTIFICATION_KIND_MAP, kind) ? SERVER_NOTIFICATION_KIND_MAP[kind] : undefined;
   const title = text(input.title);
   const body = text(input.body);
-  if (!mapping || (!title && !body)) return null;
+  if (!mapping) return null;
   // NewMessage is recipient-neutral. Other kinds retain their explicit audience.
   const audience = kind === "NewMessage" && recipientRole
     ? isAdminRole(recipientRole) ? "admin" : isHallOwnerRole(recipientRole) ? "owner" : mapping.audience
@@ -417,6 +421,23 @@ export function mapServerNotification(
         metadata.service_type = text(fields.serviceType) || undefined;
       }
     } catch { /* Optional structured fields never replace the localized backend content or routing. */ }
+  }
+  // Event Request may arrive with structured payload before localized title/body.
+  // Other kinds still require server copy so we never invent notification text.
+  if (!title && !body) {
+    if (
+      !eventRequest ||
+      !(
+        metadata.user_name ||
+        metadata.date ||
+        metadata.event_type ||
+        metadata.event_request_id ||
+        metadata.conversation_id ||
+        conversationId
+      )
+    ) {
+      return null;
+    }
   }
   if (targetId && target === "hall") metadata.hall_id = targetId;
   if (targetId && target === "conversation") metadata.conversation_id = targetId;

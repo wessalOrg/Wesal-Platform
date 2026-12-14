@@ -116,7 +116,10 @@ class NotificationRequests {
     if (this.list) return this.list;
     return this.load(this.snapshot.page + 1);
   }
-  /** The hub has no notification ID. Read the persisted rows rather than inventing one. */
+  /**
+   * Hub `NotificationReceived` has no notification ID. Coalesce a page-1 REST refresh
+   * (after any in-flight list) instead of inventing feed identities.
+   */
   refreshEventRequests(): Promise<void> {
     if (!this.current()) return Promise.resolve();
     this.eventRequestRevision += 1;

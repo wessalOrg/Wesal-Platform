@@ -33,17 +33,22 @@ type ServerNotificationEvent = {
   messageCount?: number | null;
 };
 
-/** Converts one server notification into the local feed. Unknown kinds are ignored. */
+/**
+ * Converts one server notification into local UX.
+ *
+ * `NotificationEvent` has no durable notification ID. Fabricating feed rows and later
+ * pruning them when *any* new REST GUID arrives can delete unrelated temporary
+ * notifications. REST owns persisted inbox identity for every hub kind (same as Event
+ * Request). Toast may preview copy without writing a feed identity.
+ */
 export function applyServerNotification(raw: unknown, account = readNotificationAccount()): void {
   if (!isCurrentNotificationAccount(account) || !raw || typeof raw !== "object") return;
   const event = raw as ServerNotificationEvent & Record<string, unknown>;
+  // If no inbox consumer is mounted yet, its initial hydration retrieves durable rows.
+  void currentNotificationRequests(account)?.refreshEventRequests();
+  if (isEventRequestNotificationKind(event.kind)) return;
+
   const user = getStoredAuth()?.user;
-  if (isEventRequestNotificationKind(event.kind)) {
-    // EventRequestService persists before dispatch. REST owns the real ID, timestamp and read state.
-    // If no inbox consumer is mounted yet, its initial hydration retrieves these durable rows.
-    void currentNotificationRequests(account)?.refreshEventRequests();
-    return;
-  }
   const mapped = mapServerNotification({
     kind: event.kind,
     title: event.title,
@@ -71,6 +76,8 @@ export function applyServerNotification(raw: unknown, account = readNotification
           : null,
   }, roleFromAccountSignals(user?.role, user?.accountType));
   if (!mapped) return;
+  // §13.5 — live MessageNotificationBanner owns the popup for new messages.
+  if (mapped.type === "new_message") return;
 
   pushPlatformNotification({
     occurredAt: typeof event.occurredAt === "string" ? event.occurredAt : undefined,
@@ -82,8 +89,9 @@ export function applyServerNotification(raw: unknown, account = readNotification
     action_url: mapped.action_url,
     metadata: mapped.metadata,
     tone: mapped.tone,
-    // §13.5 — live MessageNotificationBanner owns the popup for new messages.
-    toast: mapped.type === "new_message" ? false : undefined,
+    toast: true,
+    // Do not invent a feed row: SignalR cannot name the persisted twin.
+    persistFeed: false,
   }, account);
 }
 

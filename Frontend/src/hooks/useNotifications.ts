@@ -29,6 +29,11 @@ import type {
   PlatformNotification,
 } from "@/types/platform-notification";
 
+/**
+ * Maps the signed-in identity to the FE notification inbox channel.
+ * Only Admin → "admin" and HallOwner → "owner". Photographer, EventCoordinator,
+ * and RegisteredUser intentionally share "seeker" (profile notifications surface).
+ */
 function audienceFromIdentity(identity: {
   isAdmin: boolean;
   isHallOwner: boolean;

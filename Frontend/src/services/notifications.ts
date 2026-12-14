@@ -1,6 +1,13 @@
 import api from "@/lib/api";
 import { getAccessToken } from "@/lib/auth-token";
 import { isDemoModeEnabled } from "@/lib/demo-mode";
+import {
+  eventRequestNotificationCopyKeys,
+  eventRequestNotificationParams,
+  eventRequestServiceTypeMatchesKind,
+  isEventRequestNotification,
+} from "@/lib/event-request-notification";
+import { getStoredUiLang } from "@/lib/language";
 import { mapServerNotification } from "@/lib/platform-notification-mapper";
 import { resolveNotificationActionUrl } from "@/lib/platform-notification-routes";
 import { getStoredAuth } from "@/lib/auth-storage";
@@ -86,6 +93,34 @@ function mapInboxItem(item: ApiUserNotification, recipientRole?: WesalRole | nul
   }, recipientRole);
   if (!mapped) return null;
 
+  const copy = isEventRequestNotification(mapped.type)
+    ? eventRequestNotificationCopyKeys(mapped.type)
+    : null;
+  const lang = getStoredUiLang();
+  const params =
+    copy != null
+      ? eventRequestNotificationParams(mapped.metadata, lang) ?? Object.create(null)
+      : Object.create(null);
+
+  // Soft mismatch note: kind vs payload.serviceType stays in metadata; do not drop the row
+  // when server title/body are present (backend remains authoritative for delivery).
+  if (
+    isEventRequestNotification(mapped.type) &&
+    mapped.metadata.service_type &&
+    !eventRequestServiceTypeMatchesKind(mapped.type, mapped.metadata.service_type)
+  ) {
+    // Keep metadata.service_type as received for debugging; display still uses server text.
+  }
+
+  const hasServerCopy = Boolean(mapped.title.trim() || mapped.body.trim());
+  const canUseStructuredFallback =
+    copy != null && Object.keys(params as Record<string, string>).length > 0;
+  // Backend title/body stay primary. Keys apply only when copy is missing and params are complete.
+  const titleKey =
+    !hasServerCopy && canUseStructuredFallback ? (copy?.titleKey ?? "") : "";
+  const bodyKey =
+    !hasServerCopy && canUseStructuredFallback ? (copy?.bodyKey ?? "") : "";
+
   return {
     id,
     type: mapped.type,
@@ -104,9 +139,9 @@ function mapInboxItem(item: ApiUserNotification, recipientRole?: WesalRole | nul
     is_read: Boolean(item.isRead ?? item.readAt),
     created_at: typeof item.createdAt === "string" && item.createdAt.trim() ? item.createdAt.trim() : new Date().toISOString(),
     tone: mapped.tone,
-    titleKey: "",
-    bodyKey: "",
-    params: {},
+    titleKey,
+    bodyKey,
+    params: params as Record<string, string>,
   };
 }
 

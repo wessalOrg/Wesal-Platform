@@ -1,3 +1,5 @@
+import type { EventRequestConversationContext } from "@/types/event-request-conversation";
+
 export type Sender = {
   senderUserId: string;
   senderName: string;
@@ -21,6 +23,8 @@ export type MessageContextCard = {
   contextOwnerUserId: string | null;
   contextItemAvailable: boolean | null;
 };
+
+export type { EventRequestConversationContext };
 
 /** Client-side intent from a successfully acknowledged content inquiry, not an API field. */
 export type ContentInquiryTarget = { kind: "post" | "offer"; id: string };
@@ -60,6 +64,11 @@ export type ThreadMessage = {
   localPreviewFile?: File;
   /** Client-only retry feedback; never sent to the messaging API. */
   retryError?: "attachment-unavailable" | "attachment-unsupported" | "attachment-rejected";
+  /**
+   * Optional Event Request context when a thread message DTO embeds it.
+   * Not a confirmed persistent conversation-context contract by itself.
+   */
+  eventRequestContext?: EventRequestConversationContext | null;
 } & Partial<MessageContextCard>;
 
 export type MessageThread = {

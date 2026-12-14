@@ -44,6 +44,8 @@ import type { ConversationSummary, InboxStatus, MessageThread, ThreadStatus } fr
 type MessagesInboxContextValue = {
   isOpen: boolean;
   selectedId: string | null;
+  /** Shared inbox refresh counter (thread + Event Request conversation details). */
+  refreshEpoch: number;
   canUseMessaging: boolean;
   currentUserId: string | null;
   inboxStatus: InboxStatus;
@@ -354,6 +356,7 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     () => ({
       isOpen,
       selectedId,
+      refreshEpoch,
       canUseMessaging,
       currentUserId,
       inboxStatus: inbox.status,
@@ -380,6 +383,7 @@ export function MessagesInboxProvider({ children }: { children: ReactNode }) {
     [
       isOpen,
       selectedId,
+      refreshEpoch,
       canUseMessaging,
       currentUserId,
       inbox.status,

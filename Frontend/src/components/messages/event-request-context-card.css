@@ -1,0 +1,151 @@
+/* Compact Event Request conversation context (Task 7). */
+
+.event-request-context-card {
+  border-radius: 0.85rem;
+  border: 1px solid var(--wesal-border);
+  background: color-mix(in srgb, var(--wesal-pink-soft) 70%, white);
+  padding: 0.55rem 0.7rem 0.6rem;
+}
+
+.event-request-context-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.event-request-context-header-icon {
+  display: inline-flex;
+  height: 1.65rem;
+  width: 1.65rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--wesal-white);
+  color: var(--wesal-maroon);
+}
+
+.event-request-context-header-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.event-request-context-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--wesal-maroon-dark);
+}
+
+.event-request-context-subtitle {
+  display: none;
+  margin: 0.1rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.65rem;
+  line-height: 1.35;
+  color: var(--wesal-muted);
+}
+
+.event-request-context-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.55rem;
+  margin: 0.5rem 0 0;
+}
+
+.event-request-context-field {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.event-request-context-field-icon {
+  display: inline-flex;
+  height: 1.15rem;
+  width: 1.15rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1rem;
+  color: var(--wesal-maroon);
+}
+
+.event-request-context-field-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.event-request-context-field-text dt {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--wesal-muted);
+}
+
+.event-request-context-field-text dd {
+  margin: 0.05rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--wesal-text);
+}
+
+.event-request-context-svg {
+  display: block;
+  height: 0.85rem;
+  width: 0.85rem;
+}
+
+.event-request-context-service-glyph {
+  display: inline-flex;
+  height: 0.85rem;
+  width: 0.85rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.event-request-context-service-glyph svg {
+  height: 0.85rem;
+  width: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .event-request-context-subtitle {
+    display: block;
+  }
+}
+
+@media (min-width: 768px) {
+  .event-request-context-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .event-request-context-field {
+    padding-inline: 0.55rem;
+  }
+
+  .event-request-context-field:not(:last-child) {
+    border-inline-end: 1px solid color-mix(in srgb, var(--wesal-border) 85%, transparent);
+  }
+
+  .event-request-context-field:first-child {
+    padding-inline-start: 0;
+  }
+
+  .event-request-context-field:last-child {
+    padding-inline-end: 0;
+  }
+}

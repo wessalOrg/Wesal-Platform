@@ -46,7 +46,9 @@
     ".next-iss-uiux/types/**/*.ts",
     ".next-iss-uiux/dev/types/**/*.ts",
     ".next-iss-font-restore/types/**/*.ts",
-    ".next-iss-font-restore/dev/types/**/*.ts"
+    ".next-iss-font-restore/dev/types/**/*.ts",
+    ".next-notif-fix-01a-acceptance/types/**/*.ts",
+    ".next-notif-fix-01a-acceptance/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

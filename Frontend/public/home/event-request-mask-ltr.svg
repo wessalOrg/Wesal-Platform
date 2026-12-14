@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 640" preserveAspectRatio="none">
+  <path
+    fill="#000"
+    d="M200 0
+       H48
+       C24 32 42 64 32 110
+       C20 168 52 210 36 270
+       C20 330 50 380 34 440
+       C20 490 45 540 40 580
+       C37 610 45 630 52 640
+       H200
+       Z"
+  />
+</svg>

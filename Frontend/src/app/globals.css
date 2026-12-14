@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/home/event-request/event-request.css";
 
 :root {
   /* Soft light off-white + blush + gold from hall */
@@ -2383,6 +2384,14 @@ button.btn-primary.wesal-auth-submit:disabled:active {
 .consult-date-day.is-selected {
   background: var(--wesal-maroon);
   color: #fff;
+}
+
+.consult-date-day.is-disabled,
+.consult-date-day:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+  background: transparent;
+  color: var(--wesal-muted);
 }
 
 .consult-date-actions {

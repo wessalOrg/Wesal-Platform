@@ -156,14 +156,25 @@ test("mark-all covers unloaded pages and cannot be undone by a pending page resp
 test("realtime notification during pagination survives the delayed page and revalidates unread count", async ({ page }) => {
   await mount(page);
   await expect(feed(page).locator("li")).toHaveCount(40);
+  // Hub has no durable ID: feed identity comes from REST after in-flight pagination.
   await page.evaluate("window.deferred=true;currentNotifications.loadMore();actions.incoming()");
-  await expect(feed(page)).toContainText("Notification 9999");
   await page.evaluate("requests.filter(x=>x.params?.page===2).forEach(x=>x.resolve())");
-  await expect(feed(page).locator("li")).toHaveCount(81);
-  await expect.poll(() => page.evaluate("currentNotifications.unreadCount")).toBe(86);
-  await page.evaluate("window.deferred=false;currentNotifications.retry()");
+  // Hub refresh queues page 1 after page 2; release deferred holds so that refresh can settle.
+  await page.evaluate(`
+    window.deferred=false;
+    requests.filter(x=>x.path==='/notifications'&&x.params?.page===1).forEach(x=>x.resolve&&x.resolve());
+  `);
   await expect(page.getByTestId(`platform-notification-${id(9999)}`)).toHaveCount(1);
   await expect(feed(page).locator("li")).toHaveCount(81);
+  await expect.poll(() => page.evaluate("currentNotifications.unreadCount")).toBe(86);
+  await page.evaluate("currentNotifications.retry()");
+  await expect(page.getByTestId(`platform-notification-${id(9999)}`)).toHaveCount(1);
+  await expect(feed(page).locator("li")).toHaveCount(81);
+  expect(
+    await page.evaluate(
+      "currentNotifications.items.filter(x => String(x.id).startsWith('notify-')).length",
+    ),
+  ).toBe(0);
 });
 
 test("read state wins over an overlapping pending page snapshot", async ({ page }) => {
@@ -212,6 +223,18 @@ test("returning to the tab refreshes the head while retaining older loaded notif
   await expect(page.getByTestId(`platform-notification-${id(9999)}`)).toHaveCount(1);
   await expect(feed(page).locator("li")).toHaveCount(81);
   await expect(more(page)).toBeVisible();
+});
+
+test("hub SignalR never invents a feed row beside the durable REST twin", async ({ page }) => {
+  await mount(page);
+  await expect(feed(page).locator("li")).toHaveCount(40);
+  await page.evaluate("actions.incoming()");
+  await expect(page.getByTestId(`platform-notification-${id(9999)}`)).toHaveCount(1);
+  await expect(feed(page).locator("li")).toHaveCount(41);
+  const ids = await page.evaluate("currentNotifications.items.map(x => x.id)");
+  expect(ids).toContain(id(9999));
+  expect(ids.filter((value: string) => value === id(9999))).toHaveLength(1);
+  expect(ids.every((value: string) => !String(value).startsWith("notify-"))).toBe(true);
 });
 
 for (const action of ["actions.login('B')", "actions.logout()", "actions.refreshSession()", "actions.logout();actions.login('A')"]) {

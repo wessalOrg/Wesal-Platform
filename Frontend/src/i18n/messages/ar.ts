@@ -209,6 +209,77 @@ const ar: MessageCatalog = {
   "home.services.s6.title": "توزيعات ودعوات راقية",
   "home.services.s6.meta": "35+ متجر متخصص",
   "home.services.s6.desc": "دعوات رقمية ومطبوعة بختم ذهبي، هدايا تذكارية فاخرة",
+  "home.eventRequest.title": "اطلب خدمات مناسبتك بسهولة",
+  "home.eventRequest.description":
+    "أخبرنا عن مناسبتك، وسيتم إشعار مقدمي الخدمات المناسبين للتواصل معك.",
+  "home.eventRequest.imageAlt": "تجهيزات أنيقة لمناسبة على وصال",
+  "home.eventRequest.formLandmark": "نموذج طلب المناسبة",
+  "home.eventRequest.fullNameLabel": "الاسم الكامل",
+  "home.eventRequest.fullNamePlaceholder": "أدخل اسمك الكامل",
+  "home.eventRequest.eventDateLabel": "تاريخ المناسبة",
+  "home.eventRequest.eventDatePlaceholder": "اختر تاريخ المناسبة",
+  "home.eventRequest.eventTypeLabel": "نوع المناسبة",
+  "home.eventRequest.errors.fullNameRequired": "يرجى إدخال الاسم الكامل.",
+  "home.eventRequest.errors.eventDateRequired": "يرجى اختيار تاريخ المناسبة.",
+  "home.eventRequest.errors.eventDateInvalid": "تاريخ المناسبة غير صالح.",
+  "home.eventRequest.errors.eventDatePast": "لا يمكن اختيار تاريخ في الماضي.",
+  "home.eventRequest.errors.eventTypeRequired": "يرجى اختيار نوع المناسبة.",
+  "home.eventRequest.errors.eventTypeUnavailable":
+    "نوع المناسبة المختار لم يعد متاحاً. يرجى الاختيار من جديد.",
+  "home.eventRequest.config.loading": "جاري تحميل أنواع المناسبات…",
+  "home.eventRequest.config.empty": "لا توجد أنواع مناسبات متاحة حالياً.",
+  "home.eventRequest.config.error": "تعذر تحميل إعدادات طلب المناسبة. حاول مرة أخرى.",
+  "home.eventRequest.config.unavailable":
+    "تعذر الوصول إلى إعدادات أنواع المناسبات حالياً. حاول مرة أخرى.",
+  "home.eventRequest.config.malformed":
+    "تعذر قراءة إعدادات أنواع المناسبات المستلمة من الخادم. حاول مرة أخرى لاحقاً.",
+  "home.eventRequest.config.retry": "إعادة المحاولة",
+  "home.eventRequest.servicesHeading": "الخدمات المطلوبة",
+  "home.eventRequest.answer.yes": "نعم",
+  "home.eventRequest.answer.no": "لا",
+  "home.eventRequest.errors.servicesIncomplete": "يرجى الإجابة على جميع أسئلة الخدمات.",
+  "home.eventRequest.errors.servicesAtLeastOne": "يرجى اختيار خدمة واحدة على الأقل.",
+  "home.eventRequest.errors.questionsUnavailable":
+    "تعذر تحميل أسئلة الخدمات لهذا النوع. حاول اختيار نوع آخر أو أعد المحاولة لاحقاً.",
+  "home.eventRequest.submit.label": "إرسال طلب المناسبة",
+  "home.eventRequest.submit.loading": "جارٍ إرسال طلبك...",
+  "home.eventRequest.success.title": "تم إرسال طلب مناسبتك بنجاح",
+  "home.eventRequest.success.description":
+    "تم تسجيل طلبك، وسيتم إشعار مزودي الخدمات المناسبة بناءً على اختياراتك.",
+  "home.eventRequest.success.groupsLabel": "مزودو الخدمات المطلوب إشعارهم",
+  "home.eventRequest.success.groups.halls": "أصحاب القاعات",
+  "home.eventRequest.success.groups.coordinators": "منسقو المناسبات",
+  "home.eventRequest.success.groups.photographers": "المصورون",
+  "home.eventRequest.success.newRequest": "إرسال طلب مناسبة جديد",
+  "home.eventRequest.submit.errors.unavailable":
+    "إرسال طلب المناسبة غير متاح حالياً من الخادم.",
+  "home.eventRequest.submit.errors.network":
+    "تعذر التحقق من اتصال الشبكة أثناء الإرسال. قد يكون الطلب قد سُجّل، لذلك يرجى الانتظار قبل إعادة المحاولة.",
+  "home.eventRequest.submit.errors.unconfirmed":
+    "تعذر التأكد من نتيجة إرسال طلبك. قد يكون الطلب قد تم تسجيله، لذلك يرجى الانتظار قليلًا قبل إعادة المحاولة.",
+  "home.eventRequest.submit.errors.unauthorized": "يلزم تسجيل الدخول لإرسال طلب المناسبة.",
+  "home.eventRequest.submit.errors.sessionExpired":
+    "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى ثم إعادة المحاولة.",
+  "home.eventRequest.submit.errors.forbidden":
+    "حسابك الحالي غير مخوّل لإرسال طلب المناسبة. إعادة المحاولة لن تغيّر الصلاحية.",
+  "home.eventRequest.submit.errors.rateLimit":
+    "لقد تجاوزت الحد المسموح لإرسال الطلبات حاليًا. يرجى المحاولة لاحقًا.",
+  "home.eventRequest.submit.errors.duplicate":
+    "تم إرسال طلب مشابه مؤخرًا. يرجى الانتظار قبل إرسال طلب آخر بنفس التفاصيل.",
+  "home.eventRequest.submit.errors.conflict":
+    "تعذر إكمال الطلب بسبب تعارض في البيانات. يرجى مراجعة التفاصيل والمحاولة لاحقًا.",
+  "home.eventRequest.submit.errors.validation": "يرجى تصحيح الحقول المحددة والمحاولة مرة أخرى.",
+  "home.eventRequest.submit.errors.server":
+    "حدث خطأ في الخادم أثناء معالجة الطلب. قد لا يكون الطلب قد اكتمل — انتظر قليلاً قبل إعادة المحاولة.",
+  "home.eventRequest.submit.errors.unknown": "تعذر إرسال الطلب. حاول مرة أخرى.",
+  "home.eventRequest.submit.errors.fields.fullName": "الاسم غير صالح. يرجى إدخال اسم صحيح.",
+  "home.eventRequest.submit.errors.fields.eventDate":
+    "تاريخ المناسبة غير صالح أو غير مقبول. اختر تاريخًا مناسبًا من التقويم.",
+  "home.eventRequest.submit.errors.fields.eventTypeId": "نوع المناسبة غير صالح. يرجى اختيار نوع مدعوم.",
+  "home.eventRequest.submit.errors.fields.hall": "إجابة خدمة القاعة غير صالحة.",
+  "home.eventRequest.submit.errors.fields.decoration_gifts": "إجابة خدمة التزيين والهدايا غير صالحة.",
+  "home.eventRequest.submit.errors.fields.photography": "إجابة خدمة التصوير غير صالحة.",
+  "home.eventRequest.submit.errors.fields.services": "يجب اختيار خدمة واحدة على الأقل.",
   "home.how.eyebrow": "من البحث إلى تأكيد الحجز",
   "home.how.title": "كيف تعمل وصال؟",
   "home.how.subtitle":
@@ -911,6 +982,31 @@ const ar: MessageCatalog = {
   "notify.welcome.title": "مرحباً بك في وصال",
   "notify.welcome.body":
     "مرحبًا بك في وصال! يمكنك الآن استكشاف قاعات الأفراح والعثور على القاعة المناسبة.",
+  "messages.eventRequest.title": "طلب مناسبة",
+  "messages.eventRequest.subtitle": "بدأت هذه المحادثة من طلب مناسبة",
+  "messages.eventRequest.fields.seekerName": "اسم الباحث",
+  "messages.eventRequest.fields.eventDate": "تاريخ المناسبة",
+  "messages.eventRequest.fields.eventType": "نوع المناسبة",
+  "messages.eventRequest.fields.requestedService": "الخدمة المطلوبة",
+  "messages.eventRequest.services.hall": "قاعة مناسبات",
+  "messages.eventRequest.services.decorationGifts": "التزيين والهدايا",
+  "messages.eventRequest.services.photography": "تصوير المناسبات",
+  "notify.eventRequest.hall.title": "طلب مناسبة جديد",
+  "notify.eventRequest.hall.body":
+    "الباحث \"{name}\" يبحث عن صالة في تاريخ \"{date}\" بمناسبة \"{eventType}\". انقر هنا للتواصل معه عن قاعتك وعروضك.",
+  "notify.eventRequest.decorationGifts.title": "طلب مناسبة جديد",
+  "notify.eventRequest.decorationGifts.body":
+    "الباحث \"{name}\" يبحث عن محلات تزيين وهدايا في تاريخ \"{date}\" بمناسبة \"{eventType}\". انقر هنا للتواصل معه عن منتجاتك وعروضك.",
+  "notify.eventRequest.photography.title": "طلب مناسبة جديد",
+  "notify.eventRequest.photography.body":
+    "الباحث \"{name}\" يبحث عن مصورين في تاريخ \"{date}\" بمناسبة \"{eventType}\". انقر هنا للتواصل معه عن تصويرك وعروضك.",
+  "notify.eventRequest.eventTypes.graduation": "حفل تخرج",
+  "notify.eventRequest.eventTypes.wedding": "زفاف",
+  "notify.eventRequest.eventTypes.newborn": "حفل مولود",
+  "notify.eventRequest.eventTypes.workshop": "ورشة عمل",
+  "notify.eventRequest.eventTypes.importantEvent": "حدث مهم",
+  "notify.eventRequest.eventTypes.youthParty": "حفلة شباب",
+  "notify.eventRequest.eventTypes.unknown": "مناسبة",
   "notify.bookingSubmitted.title": "تم إرسال طلب الحجز",
   "notify.bookingSubmitted.body":
     "تم إرسال طلب حجزك إلى صاحب الصالة بانتظار المراجعة.",
@@ -2767,6 +2863,7 @@ const ar: MessageCatalog = {
   "home.hero.description": "لتَعيش فرحتك دون عناء.",
   "home.hero.ctaStart": "ابدأ التخطيط الآن",
   "home.hero.ctaExplore": "استكشف الخيارات",
+  "home.hero.ctaEventRequest": "اطلب خدمات مناسبتك بسهولة",
   "home.hero.tagline": "لأن التفاصيل الجميلة تبدأ من هنا",
   "home.hero.title1": "اختر المكان",
   "home.hero.title2": "الذي يليق بيومك",

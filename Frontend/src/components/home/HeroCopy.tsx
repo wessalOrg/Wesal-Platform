@@ -46,6 +46,21 @@ function CompassIcon() {
   );
 }
 
+/** Smooth-scroll to the Event Request block without sticking a hash on the URL. */
+function scrollToEventRequestSection() {
+  const tryScroll = (attempts = 0) => {
+    const el = document.getElementById("event-request");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (attempts < 30) {
+      window.setTimeout(() => tryScroll(attempts + 1), 50);
+    }
+  };
+  tryScroll();
+}
+
 /** Hero copy: brand, heading, short description and the two calls to action. */
 export default function HeroCopy({ titleId, layout, intro }: HeroCopyProps) {
   const t = useT();
@@ -85,26 +100,37 @@ export default function HeroCopy({ titleId, layout, intro }: HeroCopyProps) {
         {t("home.hero.description")}
       </p>
 
-      <div className="hero-copy-desc hero-copy-actions mt-5 flex w-full flex-nowrap items-center justify-center gap-2 sm:mt-6">
+      <div className="hero-copy-desc hero-copy-actions mt-5 flex w-full flex-col items-center gap-3 sm:mt-6">
+        <div className="flex w-full flex-nowrap items-center justify-center gap-2">
+          <button
+            type="button"
+            className="btn-primary min-h-11 shrink-0 px-3 text-[0.72rem] font-semibold whitespace-nowrap sm:px-5 sm:text-sm"
+            onClick={requestOpenAssistant}
+            data-testid="hero-cta-start"
+          >
+            {t("home.hero.ctaStart")}
+            <span aria-hidden="true" className="ms-1.5 sm:ms-2">
+              {arrow}
+            </span>
+          </button>
+          <Link
+            href="/discover"
+            className="btn-outline min-h-11 shrink-0 gap-1.5 px-3 text-[0.72rem] font-semibold whitespace-nowrap sm:gap-2 sm:px-5 sm:text-sm"
+            data-testid="hero-cta-explore"
+          >
+            <CompassIcon />
+            {t("home.hero.ctaExplore")}
+          </Link>
+        </div>
         <button
           type="button"
-          className="btn-primary min-h-11 shrink-0 px-3 text-[0.72rem] font-semibold whitespace-nowrap sm:px-5 sm:text-sm"
-          onClick={requestOpenAssistant}
-          data-testid="hero-cta-start"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--wesal-maroon)]/25 bg-[color-mix(in_srgb,var(--wesal-maroon)_8%,white)] px-4 text-[0.78rem] font-extrabold text-[var(--wesal-maroon)] transition-colors hover:border-[var(--wesal-maroon)]/45 hover:bg-[color-mix(in_srgb,var(--wesal-maroon)_14%,white)] sm:text-sm"
+          data-testid="hero-cta-event-request"
+          onClick={() => scrollToEventRequestSection()}
         >
-          {t("home.hero.ctaStart")}
-          <span aria-hidden="true" className="ms-1.5 sm:ms-2">
-            {arrow}
-          </span>
+          {t("home.hero.ctaEventRequest")}
+          <span aria-hidden="true">{arrow}</span>
         </button>
-        <Link
-          href="/discover"
-          className="btn-outline min-h-11 shrink-0 gap-1.5 px-3 text-[0.72rem] font-semibold whitespace-nowrap sm:gap-2 sm:px-5 sm:text-sm"
-          data-testid="hero-cta-explore"
-        >
-          <CompassIcon />
-          {t("home.hero.ctaExplore")}
-        </Link>
       </div>
     </LangDir>
   );

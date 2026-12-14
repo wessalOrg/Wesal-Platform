@@ -46,6 +46,12 @@ export type PushPlatformNotificationInput = {
   tone?: PlatformNotificationTone;
   toast?: boolean;
   occurredAt?: string;
+  /**
+   * When false, emit toast UX only and do not write a feed row. Used for hub
+   * `NotificationReceived` previews: SignalR cannot authoritatively name the
+   * persisted twin, so inventing then pruning feed rows risks data loss.
+   */
+  persistFeed?: boolean;
 };
 
 function canUseStorage() {
@@ -239,6 +245,7 @@ export function pushPlatformNotification(
   const metadata = input.metadata ?? {};
   const id = input.id?.trim();
   if (id && current.some(item => item.id === id)) return null;
+  const persistFeed = input.persistFeed !== false;
 
   const params = input.params ?? {};
   const title = input.titleKey ? t(input.titleKey, params) : (input.title ?? "");
@@ -247,6 +254,8 @@ export function pushPlatformNotification(
     ? t(input.actionLabelKey, params)
     : input.actionLabel;
   const item: PlatformNotification = {
+    // Toast-only hub previews still need a transient client id for the toast host;
+    // they are never written into the durable feed when persistFeed is false.
     id: id || `notify-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type: input.type,
     audience: input.audience,
@@ -270,8 +279,10 @@ export function pushPlatformNotification(
     params,
   };
 
-  writeAll([item, ...current], account);
-  notifyChanged();
+  if (persistFeed) {
+    writeAll([item, ...current], account);
+    notifyChanged();
+  }
 
   if (input.toast !== false && canUseStorage()) {
     window.dispatchEvent(

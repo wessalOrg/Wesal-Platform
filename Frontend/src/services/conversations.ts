@@ -85,11 +85,63 @@ type ConversationResponse = {
   CreatedAt?: string;
   isExisting?: boolean;
   IsExisting?: boolean;
+  kind?: string | null;
+  Kind?: string | null;
   contextPostId?: string | null;
   ContextPostId?: string | null;
   contextOfferId?: string | null;
   ContextOfferId?: string | null;
+  eventRequestId?: string | null;
+  EventRequestId?: string | null;
+  eventRequestSeekerName?: string | null;
+  EventRequestSeekerName?: string | null;
+  eventRequestDate?: string | null;
+  EventRequestDate?: string | null;
+  eventRequestType?: string | null;
+  EventRequestType?: string | null;
+  eventRequestTypeLabel?: string | null;
+  EventRequestTypeLabel?: string | null;
+  eventRequestService?: string | null;
+  EventRequestService?: string | null;
 };
+
+/** Full conversation-details payload from GET /conversations/{conversationId}. */
+export type ConversationDetails = ConversationThread & {
+  kind: string | null;
+  eventRequestId: string | null;
+  eventRequestSeekerName: string | null;
+  eventRequestDate: string | null;
+  eventRequestType: string | null;
+  eventRequestTypeLabel: string | null;
+  eventRequestService: string | null;
+};
+
+function asOptionalId(value: unknown): string | null {
+  const text = String(value ?? "").trim();
+  if (!text || text === "00000000-0000-0000-0000-000000000000") return null;
+  return text;
+}
+
+function asOptionalText(value: unknown): string | null {
+  if (typeof value === "string") {
+    const text = value.trim();
+    return text || null;
+  }
+  if (value == null) return null;
+  const text = String(value).trim();
+  return text || null;
+}
+
+/** DateOnly serializes as `YYYY-MM-DD`; tolerate a leading calendar day from ISO. */
+function asOptionalDateOnly(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const day = trimmed.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return day;
+  return null;
+}
 
 function asConversationRecord(
   data: unknown,
@@ -127,6 +179,76 @@ function mapResponse(
     contextPostId: String(dto.contextPostId ?? dto.ContextPostId ?? "").trim() || null,
     contextOfferId: String(dto.contextOfferId ?? dto.ContextOfferId ?? "").trim() || null,
   };
+}
+
+/** Maps GET /conversations/{id} ConversationResponse into FE details + ER fields. */
+export function mapConversationDetailsResponse(
+  data: ConversationResponse | null | undefined | unknown,
+  fallbackHallId = "",
+): ConversationDetails {
+  const dto = asConversationRecord(data);
+  const base = mapResponse(dto, fallbackHallId);
+  return {
+    ...base,
+    kind: asOptionalText(dto.kind ?? dto.Kind),
+    eventRequestId: asOptionalId(dto.eventRequestId ?? dto.EventRequestId),
+    eventRequestSeekerName: asOptionalText(
+      dto.eventRequestSeekerName ?? dto.EventRequestSeekerName,
+    ),
+    eventRequestDate: asOptionalDateOnly(
+      dto.eventRequestDate ?? dto.EventRequestDate,
+    ),
+    eventRequestType: asOptionalText(dto.eventRequestType ?? dto.EventRequestType),
+    eventRequestTypeLabel: asOptionalText(
+      dto.eventRequestTypeLabel ?? dto.EventRequestTypeLabel,
+    ),
+    eventRequestService: asOptionalText(
+      dto.eventRequestService ?? dto.EventRequestService,
+    ),
+  };
+}
+
+/**
+ * Authoritative conversation details including Event Request context fields.
+ * GET /api/v1/conversations/{conversationId} → ConversationResponse.
+ */
+export async function fetchConversationDetails(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<ConversationDetails> {
+  const id = conversationId.trim();
+  if (!id) {
+    throw new ApiError(t("errors.conversation.missing"), 400);
+  }
+  if (conversationsUseMock()) {
+    return {
+      conversationId: id,
+      hallId: "",
+      hallName: "",
+      initiatorUserId: "",
+      ownerUserId: "",
+      createdAt: new Date().toISOString(),
+      isExisting: true,
+      contextPostId: null,
+      contextOfferId: null,
+      kind: "CustomerProvider",
+      eventRequestId: null,
+      eventRequestSeekerName: null,
+      eventRequestDate: null,
+      eventRequestType: null,
+      eventRequestTypeLabel: null,
+      eventRequestService: null,
+    };
+  }
+  const { data } = await api.get<ConversationResponse>(
+    `/conversations/${encodeURIComponent(id)}`,
+    { timeout: 8000, signal },
+  );
+  const details = mapConversationDetailsResponse(data);
+  if (!details.conversationId) {
+    throw new ApiError(t("errors.thread.load"), 502);
+  }
+  return details;
 }
 
 export async function createHallConversation(hallId: string): Promise<ConversationThread> {

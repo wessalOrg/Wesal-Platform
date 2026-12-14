@@ -12,6 +12,17 @@ type ConsultDateFieldProps = {
   /** Overrides default consult trigger chrome (e.g. hallFieldClassName). */
   triggerClassName?: string;
   testId?: string;
+  /** Optional placeholder when no date is selected. */
+  placeholder?: string;
+  /** Inclusive local ISO date (`YYYY-MM-DD`). Days before this are not selectable. */
+  minDate?: string;
+  /** Optional display formatter for the selected calendar day (local, no TZ shift). */
+  formatValue?: (date: Date) => string;
+  /** Accessible name when a visible label is associated externally. */
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  id?: string;
+  onBlur?: () => void;
 };
 
 function parseIso(value: string) {
@@ -40,6 +51,13 @@ export default function ConsultDateField({
   disabled = false,
   triggerClassName,
   testId,
+  placeholder,
+  minDate,
+  formatValue,
+  id,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  onBlur,
 }: ConsultDateFieldProps) {
   const t = useT();
   const lang = useUiLang();
@@ -48,6 +66,7 @@ export default function ConsultDateField({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const selected = parseIso(value);
+  const min = minDate ? parseIso(minDate) : null;
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(() => selected ?? new Date());
 
@@ -87,20 +106,35 @@ export default function ConsultDateField({
     new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(2024, 0, 7 + index)),
   );
 
+  function isBeforeMin(date: Date) {
+    if (!min) return false;
+    return (
+      date.getFullYear() < min.getFullYear() ||
+      (date.getFullYear() === min.getFullYear() && date.getMonth() < min.getMonth()) ||
+      (date.getFullYear() === min.getFullYear() &&
+        date.getMonth() === min.getMonth() &&
+        date.getDate() < min.getDate())
+    );
+  }
+
   function pick(day: number) {
     const next = new Date(cursor.getFullYear(), cursor.getMonth(), day);
+    if (isBeforeMin(next)) return;
     onChange(toIso(next));
     setOpen(false);
   }
 
   const shown = selected
-    ? `${String(selected.getDate()).padStart(2, "0")} / ${String(selected.getMonth() + 1).padStart(2, "0")} / ${selected.getFullYear()}`
-    : t("home.consult.datePlaceholder");
+    ? formatValue
+      ? formatValue(selected)
+      : `${String(selected.getDate()).padStart(2, "0")} / ${String(selected.getMonth() + 1).padStart(2, "0")} / ${selected.getFullYear()}`
+    : (placeholder ?? t("home.consult.datePlaceholder"));
 
   return (
     <div className="consult-date" ref={rootRef}>
       <button
         ref={triggerRef}
+        id={id}
         type="button"
         className={
           triggerClassName
@@ -109,11 +143,14 @@ export default function ConsultDateField({
         }
         aria-expanded={open}
         aria-controls={panelId}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         disabled={disabled}
         data-testid={testId}
+        onBlur={onBlur}
         onClick={() => {
           if (disabled) return;
-          setCursor(selected ?? new Date());
+          setCursor(selected ?? min ?? new Date());
           setOpen((current) => {
             const next = !current;
             if (next) {
@@ -178,14 +215,17 @@ export default function ConsultDateField({
             const date = new Date(cursor.getFullYear(), cursor.getMonth(), day);
             const isSelected = selected ? sameDay(date, selected) : false;
             const isToday = sameDay(date, new Date());
+            const disabledDay = isBeforeMin(date);
             return (
               <button
                 key={day}
                 type="button"
+                disabled={disabledDay}
                 className={[
                   "consult-date-day",
                   isSelected ? "is-selected" : "",
                   isToday ? "is-today" : "",
+                  disabledDay ? "is-disabled" : "",
                 ]
                   .filter(Boolean)
                   .join(" ")}
@@ -208,8 +248,10 @@ export default function ConsultDateField({
           </button>
           <button
             type="button"
+            disabled={isBeforeMin(new Date())}
             onClick={() => {
               const today = new Date();
+              if (isBeforeMin(today)) return;
               setCursor(today);
               onChange(toIso(today));
               setOpen(false);

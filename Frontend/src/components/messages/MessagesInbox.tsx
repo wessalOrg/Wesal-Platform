@@ -9,6 +9,7 @@ import MessagesErrorBoundary from "@/components/messages/MessagesErrorBoundary";
 import MessageThreadView from "@/components/messages/MessageThreadView";
 import { useMessagesInbox } from "@/components/messages/MessagesInboxProvider";
 import OwnerConfirmPaymentBar from "@/components/messages/OwnerConfirmPaymentBar";
+import EventRequestContextCard from "@/components/messages/EventRequestContextCard";
 import ProductInquiryCard from "@/components/offers/ProductInquiryCard";
 import ProtectedHallMessageThread from "@/components/messages/ProtectedHallMessageThread";
 import { useUiLang } from "@/components/layout/LanguageProvider";
@@ -18,6 +19,7 @@ import { useT } from "@/i18n";
 import { useConversationPeerRole } from "@/hooks/useConversationPeerRole";
 import { isAdminAccountConversation } from "@/lib/admin-account-conversation";
 import { useConversationContext } from "@/hooks/useConversationContext";
+import { useEventRequestConversationContext } from "@/hooks/useEventRequestConversationContext";
 import { isOwnerAdminConversation, ownerConversationTitle } from "@/lib/owner-admin-conversation";
 import {
   conversationHallLabel,
@@ -37,6 +39,7 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
   const { ready, authenticated, isHallOwner, isAdmin, isProfessional } = useAccountAccess();
   const {
     selectedId,
+    refreshEpoch,
     canUseMessaging,
     currentUserId,
     inboxStatus,
@@ -74,6 +77,10 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
   const showThread = Boolean(selectedId);
   const adminAccountThread = selected ? isAdminAccountConversation(selected) : false;
   const inquiryContext = useConversationContext(selectedId, thread?.messages);
+  const eventRequestContext = useEventRequestConversationContext(selectedId, {
+    disabled: adminAccountThread,
+    refreshEpoch,
+  });
   const threadTitle = selected
     ? isHallOwner
       ? ownerConversationTitle(selected, lang)
@@ -176,6 +183,9 @@ export default function MessagesInbox({ initialConversationId }: MessagesInboxPr
                 }
                 context={
                   <>
+                    {eventRequestContext ? (
+                      <EventRequestContextCard context={eventRequestContext} />
+                    ) : null}
                     {inquiryContext ? (
                       <ProductInquiryCard
                         context={inquiryContext}
