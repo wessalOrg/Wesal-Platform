@@ -613,10 +613,27 @@
   mask-position: center;
 }
 
+.event-request-media-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--wesal-maroon) 26%, transparent) 0%,
+      color-mix(in srgb, var(--wesal-pink) 34%, transparent) 52%,
+      color-mix(in srgb, var(--wesal-maroon-soft) 22%, transparent) 100%
+    );
+  mix-blend-mode: multiply;
+}
+
 .event-request-media-frame::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: linear-gradient(
     90deg,
     transparent 58%,
@@ -633,6 +650,7 @@
   object-fit: cover;
   object-position: 48% 38%;
   transform: scale(1.05);
+  filter: saturate(0.68) sepia(0.16) hue-rotate(-8deg) brightness(1.04) contrast(0.97);
 }
 
 @media (min-width: 640px) {

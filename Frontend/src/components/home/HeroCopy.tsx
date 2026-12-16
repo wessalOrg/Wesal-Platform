@@ -124,12 +124,14 @@ export default function HeroCopy({ titleId, layout, intro }: HeroCopyProps) {
         </div>
         <button
           type="button"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--wesal-maroon)]/25 bg-[color-mix(in_srgb,var(--wesal-maroon)_8%,white)] px-4 text-[0.78rem] font-extrabold text-[var(--wesal-maroon)] transition-colors hover:border-[var(--wesal-maroon)]/45 hover:bg-[color-mix(in_srgb,var(--wesal-maroon)_14%,white)] sm:text-sm"
+          className="hero-cta-event-request relative inline-flex min-h-10 items-center gap-1.5 overflow-hidden rounded-full border border-[var(--wesal-maroon)]/25 bg-[color-mix(in_srgb,var(--wesal-maroon)_8%,white)] px-4 text-[0.78rem] font-extrabold text-[var(--wesal-maroon)] transition-colors hover:border-[var(--wesal-maroon)]/45 hover:bg-[color-mix(in_srgb,var(--wesal-maroon)_14%,white)] sm:text-sm"
           data-testid="hero-cta-event-request"
           onClick={() => scrollToEventRequestSection()}
         >
-          {t("home.hero.ctaEventRequest")}
-          <span aria-hidden="true">{arrow}</span>
+          <span className="relative z-[1]">{t("home.hero.ctaEventRequest")}</span>
+          <span aria-hidden="true" className="relative z-[1]">
+            {arrow}
+          </span>
         </button>
       </div>
     </LangDir>

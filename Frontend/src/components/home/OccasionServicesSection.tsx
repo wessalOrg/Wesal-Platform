@@ -56,7 +56,8 @@ export default function OccasionServicesSection() {
                 >
                   <article
                     dir={cardsFromLeft ? "rtl" : undefined}
-                    className="overflow-hidden rounded-[0.95rem] border-0 bg-[var(--wesal-white)] shadow-[0_11px_26px_rgba(90,55,45,0.06)]"
+                    tabIndex={0}
+                    className="overflow-hidden rounded-[0.95rem] border-0 bg-[var(--wesal-white)] shadow-[0_11px_26px_rgba(90,55,45,0.06)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wesal-maroon)]/35"
                   >
                     <div className="relative aspect-[16/10] overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -78,24 +79,26 @@ export default function OccasionServicesSection() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-3 px-3.5 py-3 sm:py-3.5">
-                      <p className="min-w-0 text-[0.75rem] leading-5 text-[var(--wesal-muted)] sm:text-xs">
-                        {t(`home.services.${service.id}.desc`)}
-                      </p>
-                      <span
-                        aria-hidden="true"
-                        className="occasion-service-chevron inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-[var(--wesal-pink-soft)] text-[var(--wesal-muted)] sm:h-7 sm:w-7"
-                      >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                          <path
-                            d="M14 6l-6 6 6 6"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </span>
+                    <div className="occasion-service-details">
+                      <div className="occasion-service-details-inner flex items-center justify-between gap-3 px-3.5 py-3 sm:py-3.5">
+                        <p className="min-w-0 text-[0.75rem] leading-5 text-[var(--wesal-muted)] sm:text-xs">
+                          {t(`home.services.${service.id}.desc`)}
+                        </p>
+                        <span
+                          aria-hidden="true"
+                          className="occasion-service-chevron inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-[var(--wesal-pink-soft)] text-[var(--wesal-muted)] sm:h-7 sm:w-7"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M14 6l-6 6 6 6"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
+                      </div>
                     </div>
                   </article>
                 </li>

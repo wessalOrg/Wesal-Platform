@@ -1529,7 +1529,57 @@ button.btn-primary.wesal-auth-submit:disabled:active {
   }
 }
 
+.hero-cta-event-request {
+  isolation: isolate;
+}
+
+.hero-cta-event-request::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--wesal-maroon) 46%, white) 0%,
+      color-mix(in srgb, var(--wesal-maroon) 22%, white) 34%,
+      transparent 64%
+    );
+  opacity: 0;
+  transform: scale(0.35);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-cta-event-request:hover::before,
+  .hero-cta-event-request:focus-visible::before {
+    animation: hero-cta-bg-wave 1.6s ease-out infinite;
+  }
+}
+
+@keyframes hero-cta-bg-wave {
+  0% {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.45;
+  }
+
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-cta-event-request::before {
+    animation: none !important;
+    opacity: 0;
+  }
+
   .hero-fade,
   .hero-photo,
   .hero-slide,
@@ -2108,11 +2158,42 @@ button.btn-primary.wesal-auth-submit:disabled:active {
   transform: scale(1.06);
 }
 
-.occasion-service-card:hover .occasion-service-chevron {
+.occasion-service-card:hover .occasion-service-chevron,
+.occasion-service-card:focus-within .occasion-service-chevron {
   transform: scale(1.08);
   border-color: transparent;
   background: var(--wesal-maroon);
   color: white;
+}
+
+.occasion-service-details {
+  overflow: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .occasion-service-details {
+    max-height: 0;
+    opacity: 0;
+    transition:
+      max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease;
+  }
+
+  .occasion-service-details-inner {
+    transform: translateY(8px);
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .occasion-service-card:hover .occasion-service-details,
+  .occasion-service-card:focus-within .occasion-service-details {
+    max-height: 6.5rem;
+    opacity: 1;
+  }
+
+  .occasion-service-card:hover .occasion-service-details-inner,
+  .occasion-service-card:focus-within .occasion-service-details-inner {
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2120,14 +2201,19 @@ button.btn-primary.wesal-auth-submit:disabled:active {
   .occasion-service-card,
   .occasion-service-card article,
   .occasion-service-photo,
-  .occasion-service-chevron {
+  .occasion-service-chevron,
+  .occasion-service-details,
+  .occasion-service-details-inner {
     animation: none !important;
     transition: none !important;
   }
 
   .occasion-service-card:hover article,
   .occasion-service-card:hover .occasion-service-photo,
-  .occasion-service-card:hover .occasion-service-chevron {
+  .occasion-service-card:hover .occasion-service-chevron,
+  .occasion-service-card:focus-within .occasion-service-chevron,
+  .occasion-service-card:hover .occasion-service-details-inner,
+  .occasion-service-card:focus-within .occasion-service-details-inner {
     transform: none;
   }
 }
@@ -9543,7 +9629,7 @@ h2.admin-sub-owner-name,
     aspect-ratio: 4 / 3;
   }
 
-  main .occasion-service-card article > div:last-child {
+  main .occasion-service-card .occasion-service-details-inner {
     padding: 0.65rem 0.75rem;
   }
 
