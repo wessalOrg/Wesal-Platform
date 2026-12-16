@@ -117,7 +117,7 @@ export function getEventRequestConfigurationApiFixturePayload(): EventRequestBac
     value: event.id,
     label: event.label.ar,
     hallQuestion: event.hall.ar,
-    decorationsAndGiftsQuestion: SHARED_DECORATION.ar,
+    decorationAndGiftsQuestion: SHARED_DECORATION.ar,
     photographersQuestion: SHARED_PHOTOGRAPHY.ar,
   }));
 }

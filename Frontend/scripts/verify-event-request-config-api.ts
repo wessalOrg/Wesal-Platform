@@ -23,17 +23,23 @@ assertFixtureUsesBackendEnumIds();
 const apiPayload = getEventRequestConfigurationApiFixturePayload();
 assert.equal(apiPayload.length, 6);
 assert.equal(apiPayload[0].value, "GRADUATION");
-assert.ok("decorationsAndGiftsQuestion" in apiPayload[0]);
+assert.ok("decorationAndGiftsQuestion" in apiPayload[0]);
 assert.equal(
-  typeof apiPayload[0].decorationsAndGiftsQuestion,
+  typeof apiPayload[0].decorationAndGiftsQuestion,
   "string",
-  "exact JSON name decorationsAndGiftsQuestion",
+  "exact JSON name decorationAndGiftsQuestion",
 );
-assert.equal(
-  "decorationAndGiftsQuestion" in apiPayload[0],
-  false,
-  "do not invent singular decorationAndGiftsQuestion",
+
+const legacyAliasMapped = mapEventRequestConfigurationResponse(
+  apiPayload.map((item) => ({
+    value: item.value,
+    label: item.label,
+    hallQuestion: item.hallQuestion,
+    decorationsAndGiftsQuestion: item.decorationAndGiftsQuestion,
+    photographersQuestion: item.photographersQuestion,
+  })),
 );
+assert.equal(legacyAliasMapped.eventTypes.length, 6);
 
 const mapped = mapEventRequestConfigurationResponse(apiPayload);
 assert.equal(mapped.eventTypes.length, 6);
@@ -93,7 +99,7 @@ expectMalformed(
       value: "UNKNOWN_PARTY",
       label: "x",
       hallQuestion: "h",
-      decorationsAndGiftsQuestion: "d",
+      decorationAndGiftsQuestion: "d",
       photographersQuestion: "p",
     },
   ],
@@ -107,7 +113,7 @@ const withExtra = [
     value: "LEGACY_TYPE",
     label: "قديم",
     hallQuestion: "؟",
-    decorationsAndGiftsQuestion: "؟",
+    decorationAndGiftsQuestion: "؟",
     photographersQuestion: "؟",
   },
 ];
@@ -125,7 +131,7 @@ expectMalformed(
       value: "GRADUATION",
       label: 12,
       hallQuestion: "h",
-      decorationsAndGiftsQuestion: "d",
+      decorationAndGiftsQuestion: "d",
       photographersQuestion: "p",
     },
   ],
@@ -159,7 +165,7 @@ console.log("verify-event-request-config-api: ok");
 console.log(
   JSON.stringify({
     endpoint: "GET /event-requests/configuration",
-    jsonProperty: "decorationsAndGiftsQuestion",
+    jsonProperty: "decorationAndGiftsQuestion",
     enums: EVENT_REQUEST_BACKEND_EVENT_TYPES,
     mappedTypes: mapped.eventTypes.map((type) => type.id),
     productionFixtureSilentFallback: false,

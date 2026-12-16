@@ -25,8 +25,10 @@ export type EventRequestBackendTypeConfigurationDto = {
   value: unknown;
   label: unknown;
   hallQuestion: unknown;
-  /** Exact DTO property: DecorationsAndGiftsQuestion → decorationsAndGiftsQuestion */
-  decorationsAndGiftsQuestion: unknown;
+  /** Live API: DecorationAndGiftsQuestion → decorationAndGiftsQuestion */
+  decorationAndGiftsQuestion?: unknown;
+  /** Legacy/test alias kept so intercepted fixtures still map. */
+  decorationsAndGiftsQuestion?: unknown;
   photographersQuestion: unknown;
 };
 
@@ -88,7 +90,9 @@ function mapOneType(
 
   const label = asNonEmptyText(dto.label);
   const hallQuestion = asNonEmptyText(dto.hallQuestion);
-  const decorationQuestion = asNonEmptyText(dto.decorationsAndGiftsQuestion);
+  const decorationQuestion =
+    asNonEmptyText(dto.decorationAndGiftsQuestion) ??
+    asNonEmptyText(dto.decorationsAndGiftsQuestion);
   const photographyQuestion = asNonEmptyText(dto.photographersQuestion);
   if (!label || !hallQuestion || !decorationQuestion || !photographyQuestion) {
     return "invalid";

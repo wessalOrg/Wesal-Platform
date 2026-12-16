@@ -49,7 +49,7 @@ export function shouldUseEventRequestConfigDevFixture(): boolean {
  * Loads Event Request configuration from GET /event-requests/configuration.
  *
  * Confirmed backend contract (AllowAnonymous):
- * EventTypeConfiguration { value, label, hallQuestion, decorationsAndGiftsQuestion, photographersQuestion }
+ * EventTypeConfiguration { value, label, hallQuestion, decorationAndGiftsQuestion, photographersQuestion }
  *
  * English localization is not provided by the backend yet — live responses remain Arabic.
  */
