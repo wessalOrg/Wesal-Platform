@@ -50,14 +50,15 @@ export function localizeEventRequestConfig(
 
   return {
     eventTypes: config.eventTypes.map((type) => {
-      if (!isEventRequestBackendEventType(type.id)) return type;
+      const eventTypeId = type.id;
+      if (!isEventRequestBackendEventType(eventTypeId)) return type;
 
       return {
         ...type,
-        label: translate(TYPE_LABEL_KEYS[type.id], "en"),
+        label: translate(TYPE_LABEL_KEYS[eventTypeId], "en"),
         questions: type.questions.map((question) => ({
           ...question,
-          label: englishQuestionLabel(type.id, question.key),
+          label: englishQuestionLabel(eventTypeId, question.key),
         })),
       };
     }),
