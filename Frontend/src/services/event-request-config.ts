@@ -51,7 +51,7 @@ export function shouldUseEventRequestConfigDevFixture(): boolean {
  * Confirmed backend contract (AllowAnonymous):
  * EventTypeConfiguration { value, label, hallQuestion, decorationAndGiftsQuestion, photographersQuestion }
  *
- * English localization is not provided by the backend yet — live responses remain Arabic.
+ * Live responses remain Arabic. The landing form localizes known event types for English UI.
  */
 export async function fetchEventRequestConfig(
   options: FetchEventRequestConfigOptions = {},

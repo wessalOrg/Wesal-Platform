@@ -9,6 +9,7 @@ import {
   type EventRequestConfigFetcher,
   type FetchEventRequestConfigOptions,
 } from "@/services/event-request-config";
+import { localizeEventRequestConfig } from "@/lib/event-request-config-locale";
 import type { EventRequestConfig } from "@/types/event-request";
 
 export type EventRequestConfigStatus =
@@ -97,5 +98,10 @@ export function useEventRequestConfig(
     };
   }, [fetcher, reloadKey, lang]);
 
-  return { status, config, errorCode, reload };
+  const localizedConfig = useMemo(
+    () => (config ? localizeEventRequestConfig(config, lang) : null),
+    [config, lang],
+  );
+
+  return { status, config: localizedConfig, errorCode, reload };
 }

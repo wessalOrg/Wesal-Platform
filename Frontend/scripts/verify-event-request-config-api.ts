@@ -16,6 +16,7 @@ import {
   eventRequestIconKeyForBackendValue,
   mapEventRequestConfigurationResponse,
 } from "../src/lib/event-request-config-map";
+import { localizeEventRequestConfig } from "../src/lib/event-request-config-locale";
 import { shouldUseEventRequestConfigDevFixture } from "../src/services/event-request-config";
 
 assertFixtureUsesBackendEnumIds();
@@ -137,6 +138,16 @@ expectMalformed(
   ],
   "non-string label",
 );
+
+const localizedEn = localizeEventRequestConfig(mapped, "en");
+assert.equal(localizedEn.eventTypes[1]?.id, "WEDDING");
+assert.equal(localizedEn.eventTypes[1]?.label, "Wedding");
+assert.equal(
+  localizedEn.eventTypes[1]?.questions.find((question) => question.key === "decoration_gifts")
+    ?.label,
+  "Do you need decoration and gift shops?",
+);
+assert.equal(localizeEventRequestConfig(mapped, "ar").eventTypes[1]?.label, mapped.eventTypes[1]?.label);
 
 // Dev fixture remains bilingual and enum-aligned for explicit test flag only
 const fixtureEn = getEventRequestConfigDevFixture("en");

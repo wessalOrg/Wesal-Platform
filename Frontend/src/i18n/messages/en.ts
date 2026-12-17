@@ -238,6 +238,27 @@ const en: MessageCatalog = {
   "home.eventRequest.config.malformed":
     "The event type settings returned by the server could not be read. Please try again later.",
   "home.eventRequest.config.retry": "Try again",
+  "home.eventRequest.types.graduation": "Graduation party",
+  "home.eventRequest.types.wedding": "Wedding",
+  "home.eventRequest.types.newborn": "Newborn party",
+  "home.eventRequest.types.workshop": "Workshop",
+  "home.eventRequest.types.importantEvent": "Important event",
+  "home.eventRequest.types.youthParty": "Youth party",
+  "home.eventRequest.questions.hall.graduation":
+    "Do you need a hall or venue for your graduation party?",
+  "home.eventRequest.questions.hall.wedding":
+    "Do you need a hall or venue for your wedding?",
+  "home.eventRequest.questions.hall.newborn":
+    "Do you need a hall or venue for the newborn reception?",
+  "home.eventRequest.questions.hall.workshop":
+    "Do you need a hall or venue for the workshop?",
+  "home.eventRequest.questions.hall.importantEvent":
+    "Do you need a hall or venue for the event?",
+  "home.eventRequest.questions.hall.youthParty":
+    "Do you need a hall or venue for the party?",
+  "home.eventRequest.questions.decorationGifts":
+    "Do you need decoration and gift shops?",
+  "home.eventRequest.questions.photography": "Do you need photographers?",
   "home.eventRequest.servicesHeading": "Required services",
   "home.eventRequest.answer.yes": "Yes",
   "home.eventRequest.answer.no": "No",

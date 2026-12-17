@@ -234,6 +234,26 @@ const ar: MessageCatalog = {
   "home.eventRequest.config.malformed":
     "تعذر قراءة إعدادات أنواع المناسبات المستلمة من الخادم. حاول مرة أخرى لاحقاً.",
   "home.eventRequest.config.retry": "إعادة المحاولة",
+  "home.eventRequest.types.graduation": "حفل تخرج",
+  "home.eventRequest.types.wedding": "زفاف",
+  "home.eventRequest.types.newborn": "حفل مولود",
+  "home.eventRequest.types.workshop": "ورشة عمل",
+  "home.eventRequest.types.importantEvent": "حدث مهم",
+  "home.eventRequest.types.youthParty": "حفلة شباب",
+  "home.eventRequest.questions.hall.graduation":
+    "هل تحتاج لقاعة أو مكان تعمل فيه حفل تخرجك؟",
+  "home.eventRequest.questions.hall.wedding":
+    "هل تحتاج لقاعة أو مكان تعمل فيه حفل زفافك؟",
+  "home.eventRequest.questions.hall.newborn":
+    "هل تحتاج لقاعة أو مكان تعمل فيه حفل استقبال المولود؟",
+  "home.eventRequest.questions.hall.workshop":
+    "هل تحتاج لقاعة أو مكان تعمل فيه ورشة العمل؟",
+  "home.eventRequest.questions.hall.importantEvent":
+    "هل تحتاج لقاعة أو مكان تعمل فيه الحدث؟",
+  "home.eventRequest.questions.hall.youthParty":
+    "هل تحتاج لقاعة أو مكان تعمل فيه الحفلة؟",
+  "home.eventRequest.questions.decorationGifts": "هل تحتاج لمحلات تزيين وهدايا؟",
+  "home.eventRequest.questions.photography": "هل تحتاج لمصورين؟",
   "home.eventRequest.servicesHeading": "الخدمات المطلوبة",
   "home.eventRequest.answer.yes": "نعم",
   "home.eventRequest.answer.no": "لا",
