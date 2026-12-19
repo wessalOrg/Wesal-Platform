@@ -729,16 +729,6 @@
     display: block;
   }
 
-  html[dir="ltr"] .event-request-body {
-    padding-inline-start: clamp(15.5rem, 34vw, 22rem);
-    padding-inline-end: 1.9rem;
-  }
-
-  html[dir="ltr"] .event-request-media {
-    inset-inline-end: auto;
-    inset-inline-start: 0;
-  }
-
   html[dir="ltr"] .event-request-media-frame {
     -webkit-mask-image: var(--event-request-media-mask-ltr);
     mask-image: var(--event-request-media-mask-ltr);
